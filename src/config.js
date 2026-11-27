@@ -16,7 +16,8 @@ const fileOrNull = (p) => (p && existsSync(p) ? readFileSync(p) : null);
 export const config = {
   port: Number(env.PORT || 3000),
   // Public HTTPS URL of this server. Apple Wallet REQUIRES https for webServiceURL.
-  baseUrl: (env.BASE_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/$/, ''),
+  // Render sets RENDER_EXTERNAL_URL automatically; BASE_URL wins (e.g. a custom domain).
+  baseUrl: (env.BASE_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/$/, ''),
   dbPath: env.DB_PATH || './data/qorb.db',
   brandName: env.BRAND_NAME || 'Qorb',
 

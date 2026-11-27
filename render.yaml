@@ -12,7 +12,7 @@ services:
       sizeGB: 1
     envVars:
       - key: BASE_URL
-        sync: false            # e.g. https://app.yourdomain.com
+        sync: false            # optional: only for a custom domain, e.g. https://app.yourdomain.com (defaults to the onrender.com address)
       - key: BRAND_NAME
         value: Qorb
       - key: APPLE_PASS_TYPE_ID
