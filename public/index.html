@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qorb · Create your shop</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main style="max-width:560px">
+  <p><a href="/" class="muted">← Qorb</a></p>
+  <h1>Set up your loyalty card</h1>
+  <p class="sub">Takes about two minutes. You can change everything later.</p>
+
+  <form class="card" id="f">
+    <label for="name">Shop name</label>
+    <input id="name" name="name" required maxlength="40" placeholder="Corner Grind Coffee">
+    <div class="row">
+      <div><label for="reward">Reward</label><input id="reward" name="reward_text" value="Free coffee" maxlength="40"></div>
+      <div><label for="stamps">Visits to earn it</label><input id="stamps" name="stamps_required" type="number" min="2" max="30" value="10"></div>
+    </div>
+    <label for="tz">Where is the shop?</label>
+    <select id="tz" name="timezone"></select>
+    <label for="lang">Card language</label>
+    <select id="lang" name="lang"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>
+    <p class="muted">Next you'll add your address, logo and the messages customers see when they walk by.</p>
+    <button>Create my card</button>
+    <p class="error" id="err"></p>
+  </form>
+</main>
+<script type="module">
+  import { api } from '/static/app.js';
+  import { fillTimezones, guessLang } from '/static/timezones.js';
+  const f = document.getElementById('f');
+  const tz = document.getElementById('tz'), lang = document.getElementById('lang');
+  fillTimezones(tz, 'America/New_York');
+  tz.addEventListener('change', () => { lang.value = guessLang(tz.value); });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = Object.fromEntries(new FormData(f));
+    try {
+      const r = await api('/api/merchants', { method: 'POST', body });
+      location.href = r.admin_url + '?new=1';
+    } catch (err) { document.getElementById('err').textContent = err.message; }
+  });
+</script>
+</body>
+</html>

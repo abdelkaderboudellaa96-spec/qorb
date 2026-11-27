@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qorb · Cashier</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  video { width: 100%; border-radius: 12px; background: #000; aspect-ratio: 1; object-fit: cover; }
+  .big { width: 100%; padding: 16px; font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<main style="max-width:480px">
+  <h1 id="title">Cashier</h1>
+
+  <form class="card" id="login">
+    <label for="pin">Cashier PIN</label>
+    <input id="pin" inputmode="numeric" autocomplete="off" required>
+    <p><button class="big">Start</button></p>
+    <p class="error" id="lerr"></p>
+  </form>
+
+  <div id="work" hidden>
+    <section class="card">
+      <video id="cam" playsinline muted hidden></video>
+      <p><button type="button" class="ghost big" id="scanBtn">📷 Scan customer QR</button></p>
+      <form id="manual" class="copy">
+        <input id="code" placeholder="Or type the card code" autocapitalize="characters" autocomplete="off">
+        <button>Find</button>
+      </form>
+    </section>
+
+    <section class="card" id="result" hidden>
+      <h2 id="rname"></h2>
+      <div class="stats">
+        <div class="stat"><b id="rstamps"></b><span>stamps</span></div>
+        <div class="stat"><b id="rrewards"></b><span>rewards ready</span></div>
+      </div>
+      <p><button class="big" id="stampBtn">+1 Stamp</button></p>
+      <p><button class="ghost big" id="redeemBtn">Give reward</button></p>
+    </section>
+  </div>
+</main>
+<script type="module">
+  import { api, toast } from '/static/app.js';
+  const slug = location.pathname.split('/').pop();
+  const $ = (id) => document.getElementById(id);
+  let pin = '';
+  try { pin = sessionStorage.getItem(`pin:${slug}`) || ''; } catch {}
+  let current = null;
+
+  async function login(p) {
+    const r = await api(`/api/staff/${slug}/login`, { method: 'POST', body: { pin: p } });
+    pin = p; try { sessionStorage.setItem(`pin:${slug}`, p); } catch {}
+    $('title').textContent = r.name; $('login').hidden = true; $('work').hidden = false;
+  }
+  if (pin) login(pin).catch(() => {});
+  $('login').addEventListener('submit', (e) => { e.preventDefault(); login($('pin').value).catch((err) => $('lerr').textContent = err.message); });
+
+  function show(c) {
+    current = c.short_code;
+    $('result').hidden = false;
+    $('rname').textContent = `Card ${c.short_code}`;
+    $('rstamps').textContent = `${c.stamps} / ${c.merchant.stamps_required}`;
+    $('rrewards').textContent = c.rewards_available;
+    $('redeemBtn').disabled = c.rewards_available < 1;
+    $('result').scrollIntoView({ behavior: 'smooth' });
+  }
+  async function lookup(code) {
+    try { show(await api(`/api/staff/${slug}/lookup`, { method: 'POST', body: { pin, code } })); }
+    catch (e) { toast(e.message); }
+  }
+  $('manual').addEventListener('submit', (e) => { e.preventDefault(); if ($('code').value.trim()) lookup($('code').value); });
+
+  $('stampBtn').onclick = async () => {
+    $('stampBtn').disabled = true;
+    try { const c = await api(`/api/staff/${slug}/stamp`, { method: 'POST', body: { pin, code: current } }); show(c); toast(c.rewardUnlocked ? '🎉 Reward unlocked!' : 'Stamp added ✓'); }
+    catch (e) { toast(e.message); }
+    $('stampBtn').disabled = false;
+  };
+  $('redeemBtn').onclick = async () => {
+    if (!confirm('Give the reward now?')) return;
+    try { show(await api(`/api/staff/${slug}/redeem`, { method: 'POST', body: { pin, code: current } })); toast('Reward given ✓'); }
+    catch (e) { toast(e.message); }
+  };
+
+  // Camera scanning via the built-in BarcodeDetector (Chrome/Android, recent Safari).
+  // Where it's missing, the typed code below the QR works everywhere.
+  let stream = null;
+  $('scanBtn').onclick = async () => {
+    if (stream) return stopCam();
+    if (!('BarcodeDetector' in window)) return toast('Camera scanning is not supported in this browser — type the code instead', 4000);
+    try {
+      const detector = new BarcodeDetector({ formats: ['qr_code'] });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      const v = $('cam'); v.srcObject = stream; v.hidden = false; await v.play();
+      $('scanBtn').textContent = 'Stop camera';
+      const loop = async () => {
+        if (!stream) return;
+        const codes = await detector.detect(v).catch(() => []);
+        if (codes[0]) { stopCam(); navigator.vibrate?.(80); return lookup(codes[0].rawValue); }
+        requestAnimationFrame(loop);
+      };
+      loop();
+    } catch { toast('Could not open the camera'); stopCam(); }
+  };
+  function stopCam() {
+    stream?.getTracks().forEach((t) => t.stop()); stream = null;
+    $('cam').hidden = true; $('scanBtn').textContent = '📷 Scan customer QR';
+  }
+</script>
+</body>
+</html>

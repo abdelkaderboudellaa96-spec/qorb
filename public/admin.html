@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Qorb · Dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main>
+  <h1 id="title">Dashboard</h1>
+  <p class="sub" id="nowline"></p>
+
+  <div class="card" id="newbox" hidden>
+    <h2>Your shop is ready 🎉</h2>
+    <p class="muted"><b>Bookmark this page.</b> Its link is your password — anyone with it can edit your shop.</p>
+  </div>
+
+  <section class="card">
+    <h2>This week</h2>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="card">
+    <h2>Links</h2>
+    <label>Customer join link (put this QR on your counter)</label>
+    <div class="copy"><input id="joinLink" readonly><a class="btn ghost" id="posterBtn" target="_blank">Print poster</a></div>
+    <label>Cashier scanner</label>
+    <div class="copy"><input id="staffLink" readonly><a class="btn ghost" id="staffBtn" target="_blank">Open</a></div>
+    <p class="muted">Cashier PIN: <b id="pin"></b> · Wallets: <span id="wallets"></span></p>
+  </section>
+
+  <form class="card" id="settings">
+    <h2>Shop & card</h2>
+    <div class="row">
+      <div><label for="name">Shop name</label><input id="name" required></div>
+      <div><label for="color">Card color</label><input id="color" type="color"></div>
+    </div>
+    <div class="row">
+      <div><label for="reward_text">Reward</label><input id="reward_text" required></div>
+      <div><label for="stamps_required">Stamps to earn it</label><input id="stamps_required" type="number" min="2" max="30"></div>
+    </div>
+    <label for="addr">Shop address</label>
+    <div class="copy"><input id="addr" placeholder="123 Bedford Ave, Brooklyn, NY" autocomplete="street-address"><button type="button" class="ghost" id="findAddr">Find</button></div>
+    <p class="muted" id="addrResult"></p>
+    <div class="row">
+      <div><label for="lat">Latitude</label><input id="lat" inputmode="decimal" placeholder="40.7178"></div>
+      <div><label for="lng">Longitude</label><input id="lng" inputmode="decimal" placeholder="-73.9577"></div>
+    </div>
+    <p><button type="button" class="ghost" id="geo">📍 Use my current location (stand in the shop)</button></p>
+    <div class="row">
+      <div><label for="timezone">Timezone</label><select id="timezone"></select></div>
+      <div><label for="staff_pin">Cashier PIN</label><input id="staff_pin" inputmode="numeric" minlength="4" maxlength="8"></div>
+    </div>
+    <label for="lang">Card & notification language</label>
+    <select id="lang"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>
+
+    <h2 style="margin-top:22px">Logo</h2>
+    <div class="logo-row">
+      <img id="logoPreview" alt="Current logo" hidden>
+      <div>
+        <input type="file" id="logoFile" accept="image/png">
+        <p class="muted">PNG, at least 60×60 px, up to 300 KB. A wide logo on a transparent background looks best in Wallet.</p>
+        <button type="button" class="danger" id="logoRemove" hidden>Remove logo</button>
+      </div>
+    </div>
+
+    <h2 style="margin-top:22px">Proximity messages</h2>
+    <p class="muted">What customers see on their lock screen when they're near your shop. First matching slot wins; outside all slots, the default message is used.</p>
+    <div class="timeline" id="timeline"></div>
+    <div class="ticks"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+    <div id="slots" style="margin-top:14px"></div>
+    <p><button type="button" class="ghost" id="addSlot">+ Add time slot</button></p>
+    <label for="default_message">Default message (all other times)</label>
+    <textarea id="default_message" maxlength="120"></textarea>
+
+    <p style="margin-top:16px"><button>Save & update all cards</button></p>
+    <p class="error" id="err"></p>
+  </form>
+
+  <form class="card" id="bcast">
+    <h2>Send a message to every card</h2>
+    <p class="muted">Shows as a notification on customers' phones. Use it rarely — e.g. "New pistachio latte this week".</p>
+    <textarea id="btext" maxlength="140" required></textarea>
+    <p><button>Send</button></p>
+  </form>
+</main>
+<script type="module">
+  import { api, toast, esc } from '/static/app.js';
+  import { fillTimezones } from '/static/timezones.js';
+  const token = location.pathname.split('/').pop();
+  const $ = (id) => document.getElementById(id);
+  if (new URLSearchParams(location.search).has('new')) $('newbox').hidden = false;
+  let slots = [];
+
+  async function load() {
+    const d = await api(`/api/admin/${token}`);
+    const m = d.merchant;
+    $('title').textContent = m.name;
+    $('nowline').textContent = `Right now, nearby customers see: “${d.now}”`;
+    fillTimezones($('timezone'), m.timezone);
+    for (const k of ['name', 'color', 'reward_text', 'stamps_required', 'lat', 'lng', 'staff_pin', 'default_message', 'lang']) $(k).value = m[k] ?? '';
+    $('pin').textContent = m.staff_pin;
+    $('logoPreview').hidden = !m.has_logo; $('logoRemove').hidden = !m.has_logo;
+    if (m.has_logo) $('logoPreview').src = `/logo/${m.slug}?v=${Date.now()}`;
+    $('joinLink').value = d.links.join; $('staffLink').value = d.links.staff;
+    $('posterBtn').href = d.links.poster; $('staffBtn').href = d.links.staff;
+    const pill = (on, txt) => `<span class="pill ${on ? 'on' : ''}">${txt} ${on ? 'on' : 'off'}</span>`;
+    $('wallets').innerHTML = `${pill(d.wallets.apple, 'Apple')} ${pill(d.wallets.appleUpdates, 'Apple live updates')} ${pill(d.wallets.google, 'Google')}`;
+    const s = d.stats;
+    $('stats').innerHTML = [
+      [s.cards, 'cards issued'], [s.walletDevices, 'in Apple Wallet'], [s.stamps7d, 'visits (7 days)'],
+      [s.returning, 'returning customers'], [s.redeemed, 'rewards redeemed'],
+    ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+    slots = d.slots.map(({ label, start_time, end_time, message }) => ({ label, start_time, end_time, message }));
+    renderSlots();
+  }
+
+  const mins = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  function renderTimeline() {
+    const bars = [];
+    for (const s of slots) {
+      if (!/^\d\d:\d\d$/.test(s.start_time) || !/^\d\d:\d\d$/.test(s.end_time)) continue;
+      const a = mins(s.start_time), b = mins(s.end_time);
+      const seg = (x, y) => bars.push(`<i style="inset-inline-start:${x / 14.4}%;width:${(y - x) / 14.4}%" title="${esc(s.label)}"></i>`);
+      if (a < b) seg(a, b); else { seg(a, 1440); seg(0, b); }
+    }
+    const n = new Date(), nowM = n.getHours() * 60 + n.getMinutes();
+    bars.push(`<i class="now" style="inset-inline-start:${nowM / 14.4}%" title="now (your device time)"></i>`);
+    $('timeline').innerHTML = bars.join('');
+  }
+  function renderSlots() {
+    $('slots').innerHTML = slots.map((s, i) => `
+      <div class="slot" data-i="${i}">
+        <div class="slot-head"><input data-k="label" value="${esc(s.label)}" placeholder="Label (e.g. Morning)" style="max-width:60%"><button type="button" class="danger" data-del="${i}">Delete</button></div>
+        <div class="row">
+          <div><label>From</label><input type="time" data-k="start_time" value="${esc(s.start_time)}" required></div>
+          <div><label>To</label><input type="time" data-k="end_time" value="${esc(s.end_time)}" required></div>
+        </div>
+        ${mins(s.end_time || '0:0') <= mins(s.start_time || '0:0') && s.end_time !== s.start_time ? '<p class="muted">Ends the next day.</p>' : ''}
+        <label>Message</label><textarea data-k="message" maxlength="120" required>${esc(s.message)}</textarea>
+      </div>`).join('');
+    $('addSlot').disabled = slots.length >= 6;
+    renderTimeline();
+  }
+  $('slots').addEventListener('input', (e) => {
+    const k = e.target.dataset.k, i = e.target.closest('.slot')?.dataset.i;
+    if (k && i !== undefined) { slots[i][k] = e.target.value; if (k !== 'message' && k !== 'label') renderTimeline(); }
+  });
+  $('slots').addEventListener('change', (e) => { if (e.target.type === 'time') renderSlots(); });
+  $('slots').addEventListener('click', (e) => { if (e.target.dataset.del) { slots.splice(+e.target.dataset.del, 1); renderSlots(); } });
+  $('addSlot').onclick = () => { slots.push({ label: '', start_time: '09:00', end_time: '12:00', message: '' }); renderSlots(); };
+
+  // Address -> coordinates with OpenStreetMap's free geocoder (light use only, one lookup per click).
+  $('findAddr').onclick = async () => {
+    const q = $('addr').value.trim();
+    if (!q) return toast('Type the shop address first');
+    $('addrResult').textContent = 'Looking up…';
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+      const [hit] = await r.json();
+      if (!hit) { $('addrResult').textContent = 'Address not found. Try adding the city and state, or use your current location.'; return; }
+      $('lat').value = Number(hit.lat).toFixed(6); $('lng').value = Number(hit.lon).toFixed(6);
+      $('addrResult').textContent = `Found: ${hit.display_name}. Remember to save.`;
+    } catch { $('addrResult').textContent = 'Lookup failed. Enter the coordinates or use your current location.'; }
+  };
+
+  $('logoFile').onchange = async () => {
+    const file = $('logoFile').files[0];
+    if (!file) return;
+    try {
+      const res = await fetch(`/api/admin/${token}/logo`, { method: 'PUT', headers: { 'content-type': 'image/png' }, body: file });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      toast('Logo saved. Cards are updating.'); load();
+    } catch (err) { toast(err.message, 4000); }
+    $('logoFile').value = '';
+  };
+  $('logoRemove').onclick = async () => {
+    try { await api(`/api/admin/${token}/logo`, { method: 'DELETE' }); toast('Logo removed'); load(); }
+    catch (err) { toast(err.message); }
+  };
+
+  $('geo').onclick = () => {
+    if (!navigator.geolocation) return toast('Location is not available in this browser');
+    navigator.geolocation.getCurrentPosition(
+      (p) => { $('lat').value = p.coords.latitude.toFixed(6); $('lng').value = p.coords.longitude.toFixed(6); toast('Location set — remember to save'); },
+      () => toast('Could not get your location'), { enableHighAccuracy: true, timeout: 10000 });
+  };
+
+  $('settings').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('err').textContent = '';
+    const merchant = {};
+    for (const k of ['name', 'color', 'reward_text', 'stamps_required', 'lat', 'lng', 'timezone', 'staff_pin', 'default_message', 'lang']) merchant[k] = $(k).value;
+    try { await api(`/api/admin/${token}`, { method: 'PUT', body: { merchant, slots } }); toast('Saved. Cards are updating.'); load(); }
+    catch (err) { $('err').textContent = err.message; }
+  });
+  $('bcast').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try { await api(`/api/admin/${token}/broadcast`, { method: 'POST', body: { text: $('btext').value } }); $('btext').value = ''; toast('Sent to all cards'); }
+    catch (err) { toast(err.message); }
+  });
+  load().catch((e) => { document.querySelector('main').innerHTML = `<p class="error">${esc(e.message)}</p>`; });
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loyalty card</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main style="max-width:440px">
+  <div class="wcard" id="wc">
+    <div class="top"><span class="name"><img class="logo" id="logo" alt="" hidden><span id="name">…</span></span><span><span class="lbl" data-t="rewards"></span> <b id="rewards">0</b></span></div>
+    <div class="stamps" id="dots"></div>
+    <div id="status" style="font-weight:700;margin-bottom:14px"></div>
+    <div class="qr"><img id="qr" alt=""><code id="code"></code></div>
+  </div>
+
+  <div class="wallet-btns" id="wallets"></div>
+  <div class="card" style="margin-top:16px">
+    <p class="muted" style="margin:0" data-t="cardHelp"></p>
+    <p class="muted" style="margin:8px 0 0"><span data-t="nearNow"></span> <b id="prox"></b></p>
+  </div>
+</main>
+<script type="module">
+  import { api, toast, qrSrc } from '/static/app.js';
+  import { applyLang } from '/static/i18n.js';
+  const serial = location.pathname.split('/').pop();
+  const $ = (id) => document.getElementById(id);
+  const isApple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+  applyLang('en');
+
+  async function render(animate) {
+    const c = await api(`/api/card/${serial}`);
+    const m = c.merchant;
+    const s = applyLang(m.lang);
+    document.title = `${m.name} · ${s.loyaltyCard}`;
+    $('wc').style.background = m.color;
+    $('name').textContent = m.name; $('rewards').textContent = c.rewards_available;
+    if (m.has_logo) { $('logo').src = `/logo/${m.slug}`; $('logo').hidden = false; }
+    $('dots').innerHTML = Array.from({ length: m.stamps_required }, (_, i) => `<span class="${i < c.stamps ? 'full' : ''}">${i < c.stamps ? '☕' : ''}</span>`).join('');
+    $('status').textContent = c.statusLine; $('prox').textContent = c.proximityMessage;
+    $('qr').src = qrSrc(c.short_code); $('qr').alt = s.qrAlt; $('code').textContent = c.short_code;
+    const apple = c.wallets.apple && `<a class="btn black" href="/c/${serial}/pass.pkpass">${s.addApple}</a>`;
+    const google = c.wallets.google && `<a class="btn black" href="/c/${serial}/google">${s.addGoogle}</a>`;
+    $('wallets').innerHTML = (isApple ? [apple, google] : [google, apple]).filter(Boolean).join('');
+    if (animate) { $('wc').classList.remove('pop'); void $('wc').offsetWidth; $('wc').classList.add('pop'); }
+  }
+  await render();
+  // Live updates while the page is open (the web fallback for phones without Wallet)
+  const es = new EventSource(`/api/card/${serial}/events`);
+  es.onmessage = async (e) => {
+    const ev = JSON.parse(e.data);
+    await render(ev.type === 'card');
+    if (ev.message) toast(ev.message, 4000);
+  };
+</script>
+</body>
+</html>

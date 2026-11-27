@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counter poster</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  body { background: #fff; color: #1d140e; }
+  .poster { max-width: 520px; margin: 24px auto; padding: 32px 24px; text-align: center; border: 2px dashed #ccc; border-radius: 24px; }
+  .poster h1 { font-size: 2rem; }
+  .poster .shoplogo { width: 72px; height: 72px; object-fit: contain; margin: 0 auto 8px; display: block; }
+  .poster .qrimg { width: 260px; max-width: 80%; margin: 16px auto; display: block; }
+  .poster .big { font-size: 1.3rem; font-weight: 700; }
+  .poster .muted { color: #6b5d52; }
+  @media print { .noprint { display: none; } .poster { border: 0; } }
+</style>
+</head>
+<body>
+<div class="poster">
+  <img class="shoplogo" id="logo" alt="" hidden>
+  <h1 id="name"></h1>
+  <p class="big" data-t="posterScan"></p>
+  <p id="rule"></p>
+  <img class="qrimg" id="qr" alt="QR">
+  <p class="muted" data-t="posterNote"></p>
+  <p class="noprint"><button onclick="print()" data-t="print"></button></p>
+</div>
+<script type="module">
+  import { api, qrSrc } from '/static/app.js';
+  import { applyLang } from '/static/i18n.js';
+  const slug = location.pathname.split('/').pop();
+  const m = await api(`/api/join/${slug}`);
+  const s = applyLang(m.lang);
+  document.getElementById('name').textContent = m.name;
+  document.getElementById('rule').textContent = s.posterRule(m.stamps_required, m.reward_text);
+  if (m.has_logo) { const l = document.getElementById('logo'); l.src = `/logo/${m.slug}`; l.hidden = false; }
+  document.getElementById('qr').src = qrSrc(`${location.origin}/join/${slug}`);
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "qorb",
+  "version": "0.1.0",
+  "description": "Qorb - wallet loyalty cards with time-aware proximity messages",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/seed.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "passkit-generator": "^3.7.0",
+    "qrcode": "^1.5.4"
+  }
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loyalty card</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main style="max-width:440px">
+  <div class="wcard" id="preview">
+    <div class="top"><span class="name"><img class="logo" id="logo" alt="" hidden><span id="name">…</span></span><span class="lbl" data-t="loyaltyCard"></span></div>
+    <div class="stamps" id="dots"></div>
+    <div class="lbl" data-t="reward"></div>
+    <div style="font-weight:700;font-size:1.1rem" id="reward"></div>
+  </div>
+  <div class="card" style="margin-top:16px;text-align:center">
+    <h2 data-t="joinTitle"></h2>
+    <p class="muted" data-t="joinBody"></p>
+    <button id="go" style="width:100%" data-t="joinBtn"></button>
+    <p class="error" id="err"></p>
+  </div>
+</main>
+<script type="module">
+  import { api } from '/static/app.js';
+  import { applyLang } from '/static/i18n.js';
+  const slug = location.pathname.split('/').pop();
+  const $ = (id) => document.getElementById(id);
+  applyLang('en');
+  try {
+    const m = await api(`/api/join/${slug}`);
+    const s = applyLang(m.lang);
+    document.title = `${m.name} · ${s.loyaltyCard}`;
+    $('name').textContent = m.name; $('reward').textContent = m.reward_text;
+    if (m.has_logo) { $('logo').src = `/logo/${m.slug}`; $('logo').hidden = false; }
+    $('preview').style.background = m.color;
+    $('dots').innerHTML = Array.from({ length: m.stamps_required }, () => '<span></span>').join('');
+  } catch (e) { $('err').textContent = e.message; $('go').disabled = true; }
+  $('go').onclick = async () => {
+    $('go').disabled = true;
+    try { const r = await api(`/api/join/${slug}`, { method: 'POST' }); location.href = r.card_url; }
+    catch (e) { $('err').textContent = e.message; $('go').disabled = false; }
+  };
+</script>
+</body>
+</html>
