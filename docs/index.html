@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <script>if(/[?&#]pro\b/.test(location.href))document.documentElement.classList.add("pro");try{if(localStorage.getItem("mv_theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <title>FOTON | Mouad Vision — حاسبة الأسعار</title>
-<meta name="claude:search" content="حاسبة أسعار لمصور ومخرج سينمائي جزائري. تدخل نوع الزبون والخدمة وأيام التصوير والمونتاج والتنقل، فتعطيك السعر النهائي وثلاث باقات والحد الأدنى ونص عرض سعر جاهز. بهوية FOTON باللون الفيروزي على خلفية داكنة مائلة للأخضر المزرق، وبطاقات وأزرار بتأثير زجاجي شفاف، وأيقونات بتدرج ذهبي مطفي مائل للبرتقالي مع دخول سينمائي للأيقونات وأرقام تعدّ كالعداد، مع ملمس حبيبات فيلم خفيف ووضع فاتح. أسعار متوسطة للسوق الجزائري، وواجهة للزبائن مع وضع خاص للمصور عبر ?pro. تشبه حاسبة تسعير للمستقلين.">
+<meta name="claude:search" content="حاسبة أسعار لمصور ومخرج سينمائي جزائري. تدخل نوع الزبون والخدمة وأيام التصوير والمونتاج والتنقل، فتعطيك السعر النهائي وثلاث باقات والحد الأدنى ونص عرض سعر جاهز. بهوية FOTON باللون الفيروزي على خلفية داكنة مائلة للأخضر المزرق، وبطاقات وأزرار بتأثير زجاجي شفاف، وأيقونات بتدرج ذهبي مطفي مائل للبرتقالي مع دخول سينمائي للأيقونات وأرقام تعدّ كالعداد، ومؤثرات صوتية خفيفة للنقرات والعداد مع زر لكتم الصوت، مع ملمس حبيبات فيلم خفيف ووضع فاتح. أسعار متوسطة للسوق الجزائري، وواجهة للزبائن مع وضع خاص للمصور عبر ?pro. تشبه حاسبة تسعير للمستقلين.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
 <style>
 :root{
@@ -137,6 +137,7 @@ fieldset:hover legend .ic,.pk button:hover .ic,.slate:hover .ic{transform:rotate
 @keyframes pop{0%{transform:scale(.9);opacity:.5}60%{transform:scale(1.05);opacity:1}100%{transform:none}}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+.tools{display:flex;gap:8px;align-items:center}#snd{padding:6px 10px}
 </style>
 </head>
 <body>
@@ -152,12 +153,14 @@ fieldset:hover legend .ic,.pk button:hover .ic,.slate:hover .ic{transform:rotate
 <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/></symbol>
 </defs></svg>
 <div class="wrap">
   <header class="top">
     <div class="brand" dir="ltr"><svg class="ap" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ap"/></svg><span class="mark">FOTON</span><span class="sep">|</span><span>Mouad Vision</span></div>
-    <button class="tg" id="tg" type="button" aria-label="تبديل الوضع"></button>
+    <div class="tools"><button class="tg" id="snd" type="button"></button><button class="tg" id="tg" type="button" aria-label="تبديل الوضع"></button></div>
   </header>
   <h1>حاسبة الأسعار</h1>
   <p class="sub pro-only">عمّر بيانات المشروع، تطلعلك السعر النهائي، وثلاث باقات، والحد الأدنى اللي ما تنزلش عليه.</p>
@@ -315,6 +318,26 @@ function calc(){
   return {sd:sd,ed:ed,cd:cd,pd:pd,cm:cm,um:um,rm:rm,work:work,labor:labor,costs:costs,floor:floor,prices:prices,total:total};
 }
 
+var SND = true; try{ SND = localStorage.getItem('mv_sound')!=='off' }catch(e){}
+var AC = null, lastTick = 0;
+function ac(){
+  if(!AC){ var C = window.AudioContext||window.webkitAudioContext; if(!C) return null; try{ AC = new C() }catch(e){ return null } }
+  if(AC.state==='suspended') AC.resume();
+  return AC;
+}
+function tone(f,d,type,vol,at,f2){
+  var a=AC; if(!a||!SND||a.state!=='running') return;
+  var t=a.currentTime+(at||0), o=a.createOscillator(), g=a.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+d+0.02);
+}
+function sClick(){ tone(2200,0.045,'sine',0.05,0,1400); tone(520,0.06,'triangle',0.035) }
+function sTick(k){ var n=performance.now(); if(n-lastTick<48) return; lastTick=n; tone(700+k*900,0.028,'sine',0.022) }
+function sDone(){ tone(1046,0.5,'sine',0.045); tone(1568,0.6,'sine',0.03,0.07) }
+['pointerdown','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ ac() },{capture:true}) });
+document.addEventListener('pointerdown',function(e){ if(e.target.closest('button,select,summary')) { ac(); sClick() } });
+document.addEventListener('change',function(e){ if(e.target.tagName==='SELECT') sClick() });
 var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 var first = true;
 function countTo(el,to,dur,delay){
@@ -322,7 +345,8 @@ function countTo(el,to,dur,delay){
   cancelAnimationFrame(el._raf); clearTimeout(el._to);
   if(RM || from===to){el.textContent=fmt(to);return}
   function go(){var t0=performance.now();(function step(t){var k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,4);
-    el.textContent=fmt(from+(to-from)*e); if(k<1) el._raf=requestAnimationFrame(step)})(t0)}
+    el.textContent=fmt(from+(to-from)*e); if(el.id==='total'){ if(k<1) sTick(e); else sDone() }
+    if(k<1) el._raf=requestAnimationFrame(step)})(t0)}
   if(delay) el._to=setTimeout(go,delay); else go();
 }
 function render(){
@@ -400,6 +424,10 @@ $('tg').addEventListener('click',function(){
   document.querySelector('meta[name=theme-color]').content=l?'#ecf6f5':'#061113';
   setTgLabel();
 });
+function setSnd(){ $('snd').innerHTML='<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><use href="#'+(SND?'i-vol':'i-mute')+'"/></svg>';
+  $('snd').setAttribute('aria-label',SND?'كتم الصوت':'تشغيل الصوت'); $('snd').title=SND?'كتم الصوت':'تشغيل الصوت'; $('snd').setAttribute('aria-pressed',SND?'true':'false') }
+$('snd').addEventListener('click',function(){ SND=!SND; try{localStorage.setItem('mv_sound',SND?'on':'off')}catch(e){} setSnd(); if(SND) sClick() });
+setSnd();
 setTgLabel();
 ['.top','h1','.sub','fieldset','.slate','.pk','.card'].forEach(function(s){document.querySelectorAll(s).forEach(function(e){e.classList.add('rise')})});
 document.querySelectorAll('.rise').forEach(function(e,i){e.style.animationDelay=(i*60)+'ms'});
