@@ -3,34 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#11110f">
+<meta name="theme-color" content="#0b0b0b">
 <meta name="description" content="FOTON | Mouad Vision — احسب سعر مشروع التصوير أو الفيديو تاعك في ثواني: بورتريه، منتجات، إعلانات، أعراس، ومحتوى شهري.">
 <meta property="og:title" content="FOTON | Mouad Vision — حاسبة الأسعار">
 <meta property="og:description" content="احسب سعر مشروعك في ثواني واطلب عرض سعر.">
 <meta property="og:type" content="website">
 <script>if(/[?&#]pro\b/.test(location.href))document.documentElement.classList.add("pro");try{if(localStorage.getItem("mv_theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <title>FOTON | Mouad Vision — حاسبة الأسعار</title>
-<meta name="claude:search" content="حاسبة أسعار لمصور ومخرج سينمائي جزائري. تدخل نوع الزبون والخدمة وأيام التصوير والمونتاج والتنقل، فتعطيك السعر النهائي وثلاث باقات والحد الأدنى ونص عرض سعر جاهز. بهوية FOTON: فحمي داكن مع ذهبي مطفي، ووضع فاتح عاجي. أسعار متوسطة للسوق الجزائري، وواجهة للزبائن مع وضع خاص للمصور عبر ?pro. تشبه حاسبة تسعير للمستقلين.">
+<meta name="claude:search" content="حاسبة أسعار لمصور ومخرج سينمائي جزائري. تدخل نوع الزبون والخدمة وأيام التصوير والمونتاج والتنقل، فتعطيك السعر النهائي وثلاث باقات والحد الأدنى ونص عرض سعر جاهز. بهوية FOTON بالأبيض والأسود الكلاسيكي مع رماديات ناعمة وملمس حبيبات فيلم خفيف، ووضع فاتح بلون الورق. أسعار متوسطة للسوق الجزائري، وواجهة للزبائن مع وضع خاص للمصور عبر ?pro. تشبه حاسبة تسعير للمستقلين.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
 <style>
 :root{
-  --bg:#11110f;--panel:#1b1a17;--ink:#f0ece2;--mute:#aaa394;--line:#39352b;
-  --acc:#c5a45b;--acc-ink:#17140d;--warn:#e98278;--ok:#9bc58d;
-  --slate:#080807;--slate-ink:#f0ece2;--slate-line:#4a3d22;--gold:#d7b96f;
-  --slate-bad:#f0958c;--slate-good:#a9cf9b;
+  /* Vintage monochrome: black, white and soft grays */
+  --bg:#0b0b0b;--panel:#161616;--ink:#ececea;--mute:#9b9b98;--line:#2e2e2d;
+  --acc:#e9e8e4;--acc-ink:#0b0b0b;--warn:#d9a8a2;--ok:#b9c4b2;
+  --slate:#000000;--slate-ink:#f2f1ee;--slate-line:#3a3a39;--gold:#ffffff;
+  --slate-bad:#dcaaa4;--slate-good:#bac6b3;--grain:.07;
   color-scheme:dark;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
 }
 :root[data-theme="light"]{
-  --bg:#f3efe6;--panel:#fbf9f4;--ink:#1a1813;--mute:#5f584a;--line:#d8d0bf;
-  --acc:#7d5f1c;--acc-ink:#ffffff;--warn:#a3271d;--ok:#2f6b2a;
+  --bg:#ecebe7;--panel:#f7f6f3;--ink:#141414;--mute:#5a5a58;--line:#d0cfca;
+  --acc:#161616;--acc-ink:#f7f6f3;--warn:#8f2d24;--ok:#2f5a2a;--grain:.09;
   color-scheme:light;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;transition:background-color .4s ease,color .4s ease}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:var(--grain);mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+fieldset,.card,.pk button,input,select,textarea,.btn,.tg{transition:background-color .4s ease,border-color .25s ease,color .4s ease}
+.btn:hover{opacity:.88}.pk button:hover{border-color:var(--mute)}
 .wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
 h1{font-size:1.5rem;line-height:1.3;margin:8px 0 4px;font-weight:700}
 .sub{color:var(--mute);margin:0 0 20px}
@@ -294,7 +298,7 @@ $('tg').addEventListener('click',function(){
   var r=document.documentElement,l=r.getAttribute('data-theme')!=='light';
   if(l)r.setAttribute('data-theme','light');else r.removeAttribute('data-theme');
   try{localStorage.setItem('mv_theme',l?'light':'dark')}catch(e){}
-  document.querySelector('meta[name=theme-color]').content=l?'#f3efe6':'#11110f';
+  document.querySelector('meta[name=theme-color]').content=l?'#ecebe7':'#0b0b0b';
   setTgLabel();
 });
 setTgLabel();
