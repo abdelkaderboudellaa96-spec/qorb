@@ -87,7 +87,8 @@ const KINDS = { photo: 'تصوير فوتوغرافي', video: 'فيديو', eve
 function defaults() {
   return { v: 1,
     settings: {
-      biz: { name: 'Mouad Vision × FOTON', owner: 'معاذ', role: 'مصور ومخرج سينمائي', phone: '', email: '', address: '', ig: '@mouadh_vision', reg: '' },
+      biz: { name: 'Mouad Vision × FOTON', owner: 'معاذ', role: 'مصور ومخرج سينمائي', phone: '', email: '', address: '', ig: '@mouadh_vision', reg: '', nif: '', nis: '', art: '' },
+      tva: 0, tvaNote: 'غير خاضع للرسم على القيمة المضافة (نظام الضريبة الجزافية الوحيدة IFU).',
       rates: { shoot: 10000, edit: 7000, color: 7000, prep: 7000, direct: 9000, minDay: 6000, assistant: 3500, km: 25, night: 5000 },
       depositPct: 40, validity: 7, revisions: 2, loyaltyPct: 5, capacity: 20, overhead: true, wear: true, sound: true,
       pk: [{ n: 'اقتصادية', m: .75 }, { n: 'احترافية', m: 1 }, { n: 'مميزة', m: 1.35 }],
@@ -104,7 +105,7 @@ function defaults() {
         pay: 'نقدا، تحويل بريدي CCP أو BaridiMob'
       }
     },
-    clients: [], quotes: [], projects: [], briefs: [], contracts: [], expenses: [], equipment: [], seq: {}
+    clients: [], quotes: [], projects: [], briefs: [], contracts: [], invoices: [], expenses: [], equipment: [], seq: {}
   };
 }
 
@@ -261,7 +262,7 @@ function isRepeat(clientId) { return !!clientId && db.quotes.some(q => q.clientI
 /* ========== Router ========== */
 const VIEWS = {
   dash: ['لوحة التحكم', 'i-home'], calc: ['الحاسبة', 'i-calc'], quotes: ['العروض', 'i-doc'], clients: ['العملاء', 'i-users'],
-  projects: ['المشاريع', 'i-film'], briefs: ['البريف', 'i-brief'], contracts: ['العقود', 'i-sign'], expenses: ['المصاريف والمعدات', 'i-wallet'], settings: ['الإعدادات', 'i-gear']
+  projects: ['المشاريع', 'i-film'], briefs: ['البريف', 'i-brief'], contracts: ['العقود', 'i-sign'], invoices: ['الفواتير', 'i-money'], expenses: ['المصاريف والمعدات', 'i-wallet'], settings: ['الإعدادات', 'i-gear']
 };
 const view = $('#view');
 function nav(k) { $('#nav').innerHTML = Object.keys(VIEWS).map(v => `<a href="#${v}"${v === k ? ' aria-current="page"' : ''}>${icon(VIEWS[v][1])}${VIEWS[v][0]}</a>`).join(''); }
@@ -269,7 +270,7 @@ function route() {
   const [k0, arg] = location.hash.slice(1).split('/'); const k = VIEWS[k0] ? k0 : 'dash';
   nav(k); expireQuotes();
   if (dlg.open) dlg.close();
-  ({ dash: vDash, calc: vCalc, quotes: vQuotes, clients: vClients, projects: vProjects, briefs: vBriefs, contracts: vContracts, expenses: vExpenses, settings: vSettings })[k](arg ? decodeURIComponent(arg) : '');
+  ({ dash: vDash, calc: vCalc, quotes: vQuotes, clients: vClients, projects: vProjects, briefs: vBriefs, contracts: vContracts, invoices: vInvoices, expenses: vExpenses, settings: vSettings })[k](arg ? decodeURIComponent(arg) : '');
   if (arg && /^(projects|briefs|contracts|quotes)$/.test(k)) history.replaceState(null, '', '#' + k);
   $$(':scope > *', view).forEach((el, i) => { el.classList.add('rise'); el.style.animationDelay = i * 50 + 'ms'; });
   document.title = VIEWS[k][0] + ' — FOTON | Mouad Vision';
@@ -416,6 +417,7 @@ function paintRes(first) {
       <div class="big"><span id="tot">${was ? 0 : fmt(c.price)}</span><small>دج</small></div>
       <div class="sub"><span>العربون ${num(inp.dep)}%: <b class="num">${da(c.dep)}</b></span><span>المتبقي: <b class="num">${da(c.rem)}</b></span></div>
       <span class="bd ${c.below ? 'bad' : 'ok'}" style="margin-top:10px">${c.below ? 'تحت الحد الأدنى بـ ' + da(c.floor - c.price) : 'فوق الحد الأدنى بـ ' + da(c.price - c.floor)}</span></div>
+    <div class="acts" style="margin:-4px 0 12px"><button type="button" class="btn" data-a="calcInvoice" style="flex:1;justify-content:center">${icon('i-money')}فاتورة للعميل</button><button type="button" class="btn gh" data-a="calcQuotePdf" style="flex:1;justify-content:center">${icon('i-print')}عرض سعر PDF</button></div>
     <div class="pkgs">${s.pk.map((p, i) => `<button type="button" class="pkg" data-a="pickPk" data-id="${i}" aria-pressed="${i === c.pk}">${i === 1 ? '<span class="tag">الأكثر توازنا</span>' : ''}<span class="ic">${icon(pkI[i])}</span>${esc(p.n)}<b>${fmt(c.prices[i])}</b><small>${i === 1 ? 'مرجعية' : (c.prices[i] - c.prices[1] > 0 ? '+' : '') + fmt(c.prices[i] - c.prices[1])}</small></button>`).join('')}</div>
     <div class="card"><h3>${ic('i-crown')}الفرق بين الباقات</h3><div class="tw"><table><tr>${s.pk.map(p => `<th>${esc(p.n)}</th>`).join('')}</tr><tr>${[0, 1, 2].map(i => `<td><ul style="margin:0;padding-inline-start:16px">${(inp.inc[i] || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></td>`).join('')}</tr></table></div></div>
     <div class="card" style="margin-top:12px"><h3>${ic('i-money')}التكلفة والربح (داخلي)</h3><div class="kv">
@@ -470,7 +472,7 @@ function vQuotes(arg) {
         <select class="btn gh sm" data-ch="qstatus" data-id="${q.id}" aria-label="تغيير الحالة" style="width:auto;margin:0">${Object.keys(QST).map(k => opt(k, QST[k], k === q.status)).join('')}</select>
         <button class="btn gh sm" data-a="qPdf" data-id="${q.id}">${icon('i-print')}PDF للعميل</button><button class="btn gh sm" data-a="qPdfIn" data-id="${q.id}">${icon('i-print')}نسخة داخلية</button>
         <button class="btn gh sm" data-a="qWa" data-id="${q.id}">${icon('i-wa')}واتساب</button><button class="btn gh sm" data-a="qMail" data-id="${q.id}">${icon('i-mail')}بريد</button>
-        <button class="btn gh sm" data-a="qDup" data-id="${q.id}">${icon('i-copy')}نسخ</button>
+        <button class="btn gh sm" data-a="qInvoice" data-id="${q.id}">${icon('i-money')}فاتورة</button><button class="btn gh sm" data-a="qDup" data-id="${q.id}">${icon('i-copy')}نسخ</button>
         ${q.status === 'accepted' && !q.projectId ? `<button class="btn sm" data-a="qToProject" data-id="${q.id}">${icon('i-film')}تحويل إلى مشروع</button>` : ''}
         ${q.status === 'accepted' ? `<button class="btn gh sm" data-a="qContract" data-id="${q.id}">${icon('i-sign')}عقد</button>` : ''}
         <button class="btn dg sm" data-a="qDel" data-id="${q.id}">${icon('i-trash')}حذف</button></div></article>`).join('')
@@ -549,7 +551,7 @@ function vProjects(arg) {
         <div class="steps" aria-label="مراحل المشروع">${Object.keys(PSTAGE).slice(0, 5).map((k, i) => `<i class="${i <= si ? 'on' : ''}" title="${PSTAGE[k]}"></i>`).join('')}</div></div>
         <div class="amt">${da(p.price)}<div class="hint" style="margin:0">مدفوع ${da(pd)}${rem > 0 ? ' · باقي ' + da(rem) : ''}</div></div>
         <div class="acts"><button class="btn sm" data-a="projOpen" data-id="${p.id}">${icon('i-edit')}فتح</button><button class="btn gh sm" data-a="projPay" data-id="${p.id}">${icon('i-money')}تسجيل دفعة</button>
-          <button class="btn gh sm" data-a="projStatement" data-id="${p.id}">${icon('i-print')}السجل المالي</button>${p.quoteId ? `<button class="btn gh sm" data-a="qContract" data-id="${p.quoteId}">${icon('i-sign')}عقد</button>` : ''}
+          <button class="btn gh sm" data-a="projStatement" data-id="${p.id}">${icon('i-print')}السجل المالي</button><button class="btn gh sm" data-a="pInvoice" data-id="${p.id}">${icon('i-money')}فاتورة</button>${p.quoteId ? `<button class="btn gh sm" data-a="qContract" data-id="${p.quoteId}">${icon('i-sign')}عقد</button>` : ''}
           <button class="btn dg sm" data-a="projDel" data-id="${p.id}">${icon('i-trash')}حذف</button></div></article>`; }).join('')
       : emptyState('i-film', 'لا توجد مشاريع بهذه الحالة. حوّل عرضا مقبولا إلى مشروع أو أنشئ مشروعا يدويا.', `<button class="btn" data-a="newProject">${icon('i-plus')}مشروع جديد</button>`)}</div>`;
   $('#pst').onchange = e => { pFilter.st = e.target.value; vProjects(); };
@@ -731,7 +733,8 @@ function vSettings() {
   const sec = (id, title, body) => `<div class="card" id="${id}"><h2>${title}</h2>${body}<button class="btn sm" data-a="saveSec" data-id="${id}" style="margin-top:12px">${icon('i-check')}حفظ</button></div>`;
   view.innerHTML = head('الإعدادات', 'الأسعار والمعاملات والخدمات والشروط، والنسخ الاحتياطي.') + `<div class="grid g2">
     ${sec('s-biz', ic('i-users') + 'بيانات النشاط', `<div class="row">${field('الاسم التجاري', 'name', b.name)}${field('اسم المسؤول', 'owner', b.owner)}</div><div class="row">${field('الصفة', 'role', b.role)}${field('الهاتف', 'phone', b.phone, 'tel')}</div>
-      <div class="row">${field('البريد', 'email', b.email, 'email')}${field('إنستغرام', 'ig', b.ig)}</div><div class="row">${field('العنوان', 'address', b.address)}${field('رقم السجل / الضريبي', 'reg', b.reg)}</div>`)}
+      <div class="row">${field('البريد', 'email', b.email, 'email')}${field('إنستغرام', 'ig', b.ig)}</div><div class="row">${field('العنوان', 'address', b.address)}${field('رقم السجل التجاري RC / بطاقة المقاول الذاتي', 'reg', b.reg)}</div>
+      <div class="row">${field('رقم التعريف الجبائي NIF', 'nif', b.nif)}${field('رقم التعريف الإحصائي NIS', 'nis', b.nis)}${field('رقم المادة AI', 'art', b.art)}</div>`)}
     ${sec('s-rates', ic('i-money') + 'الأسعار اليومية (دج)', `<div class="row">${field('يوم التصوير', 'shoot', r.shoot, 'number')}${field('يوم المونتاج', 'edit', r.edit, 'number')}${field('يوم تصحيح الألوان', 'color', r.color, 'number')}</div>
       <div class="row">${field('يوم التحضير', 'prep', r.prep, 'number')}${field('يوم الإخراج', 'direct', r.direct, 'number')}${field('الحد الأدنى لليوم', 'minDay', r.minDay, 'number')}</div>
       <div class="row">${field('أجر المساعد لليوم', 'assistant', r.assistant, 'number')}${field('تكلفة الكيلومتر', 'km', r.km, 'number')}${field('تكلفة الليلة', 'night', r.night, 'number')}</div>`)}
@@ -740,6 +743,7 @@ function vSettings() {
       <label class="chk"><input type="checkbox" name="overhead"${s.overhead ? ' checked' : ''}>توزيع المصاريف الثابتة على أيام المشروع في حساب التكلفة</label>
       <label class="chk"><input type="checkbox" name="wear"${s.wear ? ' checked' : ''}>حساب استهلاك المعدات ضمن تكلفة المشروع وسعره</label>
       <label class="chk"><input type="checkbox" name="sound"${s.sound ? ' checked' : ''}>المؤثرات الصوتية</label>`)}
+    ${sec('s-inv', ic('i-money') + 'الفواتير', `<div class="row">${field('الرسم على القيمة المضافة TVA % (0 إذا غير خاضع)', 'tva', s.tva, 'number')}</div>${field('ملاحظة تظهر في الفاتورة بدون TVA', 'tvaNote', s.tvaNote, 'textarea')}`)}
     ${sec('s-pk', ic('i-crown') + 'الباقات الثلاث', s.pk.map((p, i) => `<div class="row">${field('اسم الباقة ' + (i + 1), 'pn' + i, p.n)}${field('معامل السعر', 'pm' + i, p.m, 'number')}</div>`).join('') + '<p class="hint">الباقة الثانية هي المرجعية وتُبرز كالأكثر توازنا.</p>')}
     ${sec('s-terms', ic('i-sign') + 'الشروط الافتراضية', `${field('شروط عامة', 'general', t.general, 'textarea')}${field('الإلغاء والتأجيل', 'cancel', t.cancel, 'textarea')}${field('تسليم الملفات الأصلية', 'raw', t.raw, 'textarea')}${field('حقوق النشر والاستعمال', 'rights', t.rights, 'textarea')}${field('طرق الدفع', 'pay', t.pay)}`)}
     ${sec('s-inc', ic('i-spark') + 'محتوى الباقات حسب نوع الخدمة', Object.keys(KINDS).map(k => `<h3 style="margin:10px 0 4px">${KINDS[k]}</h3><div class="row">${[0, 1, 2].map(i => field(s.pk[i].n, `inc_${k}_${i}`, (s.inc[k][i] || []).join('\n'), 'textarea', 'rows="4"')).join('')}</div>`).join(''))}
@@ -761,7 +765,7 @@ function vSettings() {
       <div class="acts"><button class="btn" data-a="exportJson">${icon('i-down')}تصدير نسخة احتياطية JSON</button><label class="btn gh" style="color:var(--ink)">${icon('i-up')}استيراد نسخة احتياطية<input type="file" id="imp" accept="application/json,.json" hidden></label>
         <button class="btn gh" data-a="restorePrev">${icon('i-arrow')}استرجاع النسخة السابقة</button></div>
       <div class="acts" style="margin-top:10px"><button class="btn gh sm" data-a="csv" data-id="clients">${icon('i-down')}العملاء CSV</button><button class="btn gh sm" data-a="csv" data-id="quotes">${icon('i-down')}العروض CSV</button>
-        <button class="btn gh sm" data-a="csv" data-id="projects">${icon('i-down')}المشاريع CSV</button><button class="btn gh sm" data-a="csv" data-id="expenses">${icon('i-down')}المصاريف CSV</button></div>
+        <button class="btn gh sm" data-a="csv" data-id="projects">${icon('i-down')}المشاريع CSV</button><button class="btn gh sm" data-a="csv" data-id="invoices">${icon('i-down')}الفواتير CSV</button><button class="btn gh sm" data-a="csv" data-id="expenses">${icon('i-down')}المصاريف CSV</button></div>
       <div class="acts" style="margin-top:16px"><button class="btn dg" data-a="wipe">${icon('i-trash')}مسح كل البيانات</button></div></div>`;
   view.addEventListener('change', settingsCellChange);
   $('#imp').onchange = importJson;
@@ -778,6 +782,7 @@ function saveSec(id) {
   if (id === 's-rules') { ['depositPct', 'validity', 'revisions', 'loyaltyPct', 'capacity'].forEach(k => s[k] = num(f[k])); s.overhead = f.overhead; s.wear = f.wear; s.sound = f.sound; paintTools(); }
   if (id === 's-pk') s.pk = [0, 1, 2].map(i => ({ n: f['pn' + i] || s.pk[i].n, m: num(f['pm' + i]) || s.pk[i].m }));
   if (id === 's-terms') Object.assign(s.terms, f);
+  if (id === 's-inv') { s.tva = num(f.tva); s.tvaNote = f.tvaNote; }
   if (id === 's-inc') Object.keys(KINDS).forEach(k => { s.inc[k] = [0, 1, 2].map(i => (f[`inc_${k}_${i}`] || '').split('\n').map(x => x.trim()).filter(Boolean)); });
   save(); toast('تم حفظ الإعدادات');
 }
@@ -812,6 +817,7 @@ function exportCSV(kind) {
   if (kind === 'clients') rows = [['الاسم', 'الهاتف', 'المؤسسة', 'البريد', 'النوع', 'العنوان', 'ملاحظات']].concat(db.clients.map(c => [c.name, c.phone, c.org, c.email, (byId(S().clientTypes, c.type) || {}).n, c.address, c.notes]));
   if (kind === 'quotes') rows = [['الرقم', 'التاريخ', 'الصلاحية', 'العميل', 'الخدمة', 'الباقة', 'السعر', 'التكلفة', 'الربح', 'الحالة']].concat(db.quotes.map(q => [q.no, q.date, q.expiry, q.clientName, q.snap.svc, q.snap.pkName, q.snap.price, Math.round(q.snap.cost), Math.round(q.snap.profit), QST[q.status]]));
   if (kind === 'projects') rows = [['الرقم', 'المشروع', 'العميل', 'البداية', 'التسليم', 'المرحلة', 'الحالة', 'السعر', 'المدفوع', 'المتبقي', 'حالة الدفع']].concat(db.projects.map(p => [p.no, p.title, clientName(p.clientId) || p.clientName, p.start, p.due, PSTAGE[p.stage], PSTATUS[p.status], p.price, paid(p), Math.max(0, num(p.price) - paid(p)), PAYST[payState(p)]]));
+  if (kind === 'invoices') rows = [['الرقم', 'التاريخ', 'العميل', 'المجموع', 'المدفوع', 'المتبقي', 'الحالة']].concat(db.invoices.map(v => { const t = invTotals(v); return [v.no, v.date, v.client, t.ttc, t.paid, t.due, IST[t.st]]; }));
   if (kind === 'expenses') rows = [['التاريخ', 'الفئة', 'النوع', 'المبلغ', 'المشروع', 'شهري متكرر', 'ملاحظة']].concat(db.expenses.map(x => [x.date, ECAT[x.cat], x.kind === 'fixed' ? 'ثابت' : 'متغير', x.amount, (byId(db.projects, x.projectId) || {}).title || 'عام', x.rec ? 'نعم' : 'لا', x.note]));
   download(`foton-${kind}-${today()}.csv`, toCSV(rows), 'text/csv;charset=utf-8'); toast('تم تصدير الملف');
 }
@@ -878,6 +884,117 @@ function reportDoc() {
     <h2>حسب الفئة</h2><table>${Object.keys(ECAT).map(k => [k, sum(ex.filter(x => x.cat === k), x => x.amount)]).filter(x => x[1]).map(([k, v]) => `<tr><td>${ECAT[k]}</td><td class="n">${da(v)}</td></tr>`).join('')}</table>${docFoot()}</div>`;
 }
 
+/* ========== Invoices ========== */
+const W1 = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
+const W10 = ['عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+const WT = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+const WH = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثمانمائة', 'تسعمائة'];
+function w3(n) {
+  const h = Math.floor(n / 100), r = n % 100, p = [];
+  if (h) p.push(WH[h]);
+  if (r) p.push(r < 10 ? W1[r] : r < 20 ? W10[r - 10] : (r % 10 ? W1[r % 10] + ' و' : '') + WT[Math.floor(r / 10)]);
+  return p.join(' و');
+}
+function wGroup(n, one, two, few, many) {
+  if (n === 1) return one; if (n === 2) return two;
+  const r = n % 100; return w3(n) + ' ' + (r >= 3 && r <= 10 ? few : r === 0 || r < 3 ? one : many);
+}
+function tafqit(x) {
+  let n = Math.round(Math.abs(+x || 0)); if (!n) return 'صفر';
+  const g = [[1e9, 'مليار', 'ملياران', 'مليارات', 'مليار'], [1e6, 'مليون', 'مليونان', 'ملايين', 'مليون'], [1e3, 'ألف', 'ألفان', 'آلاف', 'ألف']], p = [];
+  g.forEach(([v, ...f]) => { const k = Math.floor(n / v); if (k) { p.push(wGroup(k, ...f)); n %= v; } });
+  if (n) p.push(w3(n));
+  return p.join(' و');
+}
+const invWords = n => `فقط ${tafqit(n)} دينار جزائري لا غير`;
+const IST = { unpaid: 'غير مدفوعة', partial: 'مدفوعة جزئيا', paid: 'مدفوعة' };
+function invTotals(v) {
+  const ht = sum(v.items || [], x => num(x.q) * num(x.p)), tva = Math.round(ht * num(v.tva) / 100), ttc = ht + tva, paid = Math.min(num(v.paid), ttc);
+  return { ht, tva, ttc, paid, due: Math.max(0, ttc - paid), st: paid <= 0 ? 'unpaid' : paid >= ttc ? 'paid' : 'partial' };
+}
+function invFromQuote(q, paidAmt) {
+  const i = q.inp, cl = byId(db.clients, q.clientId) || {}, addT = sum(q.snap.adds, a => a.p);
+  const items = [{ d: q.snap.svc + ' — باقة ' + q.snap.pkName + (i.title ? ' (' + i.title + ')' : ''), q: 1, p: q.snap.price - addT }].concat(q.snap.adds.map(a => ({ d: a.n, q: 1, p: a.p })));
+  return { client: q.clientName || cl.name || '', org: cl.org || '', phone: cl.phone || '', addr: cl.address || '', clientId: q.clientId || '', quoteId: q.id, projectId: q.projectId || '', items, paid: paidAmt || 0, notes: '' };
+}
+function invFromDraft() {
+  readCalc(); const inp = draft, c = compute(inp), cl = byId(db.clients, inp.clientId) || {}, s = S();
+  const items = [{ d: svcLabel(inp) + ' — باقة ' + s.pk[c.pk].n + (inp.title ? ' (' + inp.title + ')' : ''), q: 1, p: c.price - c.addT }].concat(c.adds.map(a => ({ d: a.n, q: 1, p: a.p })));
+  const q = editingId ? byId(db.quotes, editingId) : null;
+  return { client: cl.name || '', org: cl.org || '', phone: cl.phone || '', addr: cl.address || '', clientId: inp.clientId || '', quoteId: q ? q.id : '', projectId: q ? q.projectId || '' : '', items, paid: 0, notes: '' };
+}
+function invEdit(v) {
+  const s = S(), isNew = !v.id; v = Object.assign({ date: today(), due: addDays(today(), 7), tva: s.tva || 0 }, v);
+  if (v.projectId && isNew) { const p = byId(db.projects, v.projectId); if (p && paid(p)) v.paid = paid(p); }
+  const rows = () => (v.items || []).map((x, i) => `<tr><td><input data-ii="${i}" data-if="d" value="${esc(x.d)}" aria-label="الوصف" style="margin:0"></td>
+      <td style="width:70px"><input data-ii="${i}" data-if="q" type="number" min="0" step="any" value="${esc(x.q)}" aria-label="الكمية" style="margin:0"></td>
+      <td style="width:130px"><input data-ii="${i}" data-if="p" type="number" min="0" step="any" value="${esc(x.p)}" aria-label="السعر" style="margin:0"></td>
+      <td class="n" style="white-space:nowrap">${da(num(x.q) * num(x.p))}</td><td><button type="button" class="btn dg sm ic-only" data-idel="${i}" aria-label="حذف السطر">${icon('i-trash')}</button></td></tr>`).join('');
+  const d = openDlg(isNew ? 'فاتورة جديدة' : 'الفاتورة ' + esc(v.no), `
+    <div class="row">${field('اسم العميل *', 'client', v.client, 'text', 'maxlength="90"')}${field('المؤسسة', 'org', v.org)}</div>
+    <div class="row">${field('الهاتف', 'phone', v.phone, 'tel')}${field('العنوان / NIF / RC للعميل', 'addr', v.addr)}</div>
+    <div class="row">${field('تاريخ الفاتورة', 'date', v.date, 'date')}${field('آخر أجل للدفع', 'due', v.due, 'date')}${field('الرسم على القيمة المضافة %', 'tva', v.tva, 'number')}</div>
+    <h3 style="margin-top:14px">البنود</h3><div class="tw"><table><tr><th>الوصف</th><th>الكمية</th><th>السعر (دج)</th><th class="n">المبلغ</th><th></th></tr><tbody id="irows">${rows()}</tbody></table></div>
+    <button type="button" class="btn gh sm" id="iadd" style="margin-top:8px">${icon('i-plus')}إضافة بند</button>
+    <div class="row" style="margin-top:12px">${field('المبلغ المدفوع (دج)', 'paid', v.paid, 'number')}${field('ملاحظة على الفاتورة', 'notes', v.notes)}</div>
+    <div class="kv" id="itot" style="margin-top:10px"></div>`,
+    `<button class="btn" type="button" id="iprint">${icon('i-print')}حفظ وطباعة PDF</button><button class="btn gh" type="button" id="idoc">${icon('i-down')}تنزيل Word</button><button class="btn gh" type="button" id="iwa">${icon('i-wa')}واتساب</button><button class="btn gh" type="button" id="isave">${icon('i-check')}حفظ فقط</button>`);
+  const read = () => { const f = formData($('.db', d)); ['client', 'org', 'phone', 'addr', 'date', 'due', 'notes'].forEach(k => v[k] = f[k]); v.tva = num(f.tva); v.paid = num(f.paid); };
+  const paint = () => { const t = invTotals(v); $('#itot', d).innerHTML = `${v.tva ? `<span>المبلغ خارج الرسم</span><span>${da(t.ht)}</span><span>TVA ${v.tva}%</span><span>${da(t.tva)}</span>` : ''}<span><b>المجموع</b></span><span><b>${da(t.ttc)}</b></span><span>المدفوع</span><span>${da(t.paid)}</span><span><b>المتبقي</b></span><span><b style="color:${t.due ? 'var(--warn)' : 'var(--ok)'}">${da(t.due)}</b></span><span style="grid-column:1/-1" class="hint">${esc(invWords(t.ttc))}</span>`; };
+  const bind = () => {
+    $$('[data-ii]', d).forEach(el => el.oninput = () => { const x = v.items[+el.dataset.ii]; x[el.dataset.if] = el.dataset.if === 'd' ? el.value : num(el.value); const tr = el.closest('tr'); tr.querySelector('td.n').textContent = da(num(x.q) * num(x.p)); paint(); });
+    $$('[data-idel]', d).forEach(el => el.onclick = () => { v.items.splice(+el.dataset.idel, 1); $('#irows', d).innerHTML = rows(); bind(); paint(); });
+  };
+  $('#iadd', d).onclick = () => { v.items.push({ d: '', q: 1, p: 0 }); $('#irows', d).innerHTML = rows(); bind(); paint(); $$('[data-if="d"]', d).pop().focus(); };
+  $('.db', d).addEventListener('input', e => { if (!e.target.dataset.ii) { read(); paint(); } });
+  const store = () => { read(); if (!v.client) { toast('اكتب اسم العميل', true); $('[name=client]', d).focus(); return null; } v.items = v.items.filter(x => x.d || num(x.p));
+    if (!v.items.length) { toast('أضف بندا واحدا على الأقل', true); return null; }
+    let x = v.id ? byId(db.invoices, v.id) : null; if (x) Object.assign(x, v); else { x = Object.assign({ id: uid(), no: nextNo('FA') }, v); db.invoices.unshift(x); v = x; } save(); return x; };
+  $('#isave', d).onclick = () => { const x = store(); if (x) { d.close(); toast('تم حفظ الفاتورة ' + x.no); if (location.hash.startsWith('#invoices')) vInvoices(); } };
+  $('#iprint', d).onclick = () => { const x = store(); if (x) { d.close(); printHTML(invoiceDoc(x)); if (location.hash.startsWith('#invoices')) vInvoices(); } };
+  $('#idoc', d).onclick = () => { const x = store(); if (x) { invWord(x); if (location.hash.startsWith('#invoices')) vInvoices(); } };
+  $('#iwa', d).onclick = () => { const x = store(); if (x) waOpen(x.phone, invText(x)); };
+  bind(); paint();
+}
+function invText(v) { const t = invTotals(v); return `السلام عليكم ${v.client}،\n\nفاتورة رقم ${v.no} من ${S().biz.name} بتاريخ ${fdate(v.date)}:\n` + v.items.map(x => `• ${x.d}: ${da(num(x.q) * num(x.p))}`).join('\n') + `\n\nالمجموع: ${da(t.ttc)}\nالمدفوع: ${da(t.paid)}\nالمتبقي: ${da(t.due)}${t.due ? ' (آخر أجل ' + fdate(v.due) + ')' : ''}\n\nشكرا لثقتكم.`; }
+function invoiceDoc(v) {
+  const s = S(), b = s.biz, t = invTotals(v), ids = [['NIF', b.nif], ['NIS', b.nis], ['RC', b.reg], ['AI', b.art]].filter(x => x[1]);
+  return `<div class="doc">${docHead('فاتورة', v.no, v.date)}
+    <div class="g2doc"><div class="box"><b>الفاتورة إلى:</b><br><b style="font-size:1.05rem">${esc(v.client)}</b>${v.org ? '<br>' + esc(v.org) : ''}${v.phone ? '<br><span dir="ltr">' + esc(v.phone) + '</span>' : ''}${v.addr ? '<br>' + esc(v.addr) : ''}</div>
+      <div class="box"><b>رقم الفاتورة:</b> ${esc(v.no)}<br><b>التاريخ:</b> ${fdate(v.date)}<br><b>آخر أجل للدفع:</b> ${fdate(v.due)}${v.quoteId ? '<br><b>مرجع العرض:</b> ' + esc((byId(db.quotes, v.quoteId) || {}).no || '') : ''}${ids.length ? '<br>' + ids.map(x => `<b>${x[0]}:</b> <span dir="ltr">${esc(x[1])}</span>`).join(' · ') : ''}</div></div>
+    <table style="margin-top:14px"><tr><th>#</th><th>الوصف</th><th class="n">الكمية</th><th class="n">سعر الوحدة</th><th class="n">المبلغ</th></tr>
+      ${v.items.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.d)}</td><td class="n">${fmt(x.q)}</td><td class="n">${da(x.p)}</td><td class="n">${da(num(x.q) * num(x.p))}</td></tr>`).join('')}
+      ${v.tva ? `<tr class="tot"><td colspan="4">المبلغ خارج الرسم (HT)</td><td class="n">${da(t.ht)}</td></tr><tr class="tot"><td colspan="4">الرسم على القيمة المضافة ${v.tva}%</td><td class="n">${da(t.tva)}</td></tr>` : ''}
+      <tr class="tot"><td colspan="4"><b>المجموع${v.tva ? ' (TTC)' : ''}</b></td><td class="n"><b>${da(t.ttc)}</b></td></tr>
+      ${t.paid ? `<tr class="tot"><td colspan="4">المدفوع</td><td class="n">${da(t.paid)}</td></tr><tr class="tot"><td colspan="4"><b>المتبقي للدفع</b></td><td class="n"><b>${da(t.due)}</b></td></tr>` : ''}</table>
+    <p style="margin:12px 0 4px">أُوقفت هذه الفاتورة على مبلغ: <b>${esc(invWords(t.ttc))}</b>.</p>
+    ${!v.tva && s.tvaNote ? `<p class="hint" style="margin:4px 0;color:#455">${esc(s.tvaNote)}</p>` : ''}
+    <p style="margin:4px 0">طريقة الدفع: ${esc(s.terms.pay)}.</p>${v.notes ? `<p style="margin:4px 0">${esc(v.notes)}</p>` : ''}
+    <p style="margin:6px 0"><b>الحالة:</b> ${IST[t.st]}</p>
+    <div class="sig"><div>توقيع وختم مقدم الخدمة<br>${esc(b.name)}</div><div>استلام العميل</div></div>${docFoot()}</div>`;
+}
+function invWord(v) {
+  const css = `body{font-family:Arial,'Segoe UI',sans-serif;direction:rtl;color:#0e2123;font-size:12pt}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cfdcdb;padding:6px 8px;text-align:right}th{background:#eaf5f4}
+    .n{text-align:left}.tot td{background:#f4f9f9}.box{border:1px solid #cfdcdb;padding:8px 10px;margin:6px 0}.dhd,.lg,.meta,.g2doc,.sig{display:block}.lg svg{display:none}.sig div{margin-top:24px}h1{color:#0a756e}.hint{color:#556}.ft{margin-top:20px;color:#778;font-size:10pt}`;
+  download(`invoice-${v.no}.doc`, `﻿<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(v.no)}</title><style>${css}</style></head><body dir="rtl">${invoiceDoc(v)}</body></html>`, 'application/msword');
+  toast('تم تنزيل الفاتورة بصيغة Word');
+}
+let iFilter = '';
+function vInvoices() {
+  const list = db.invoices.filter(v => !iFilter || (v.no + ' ' + v.client + ' ' + (v.org || '')).toLowerCase().includes(iFilter.toLowerCase()));
+  const tot = sum(db.invoices, v => invTotals(v).ttc), due = sum(db.invoices, v => invTotals(v).due);
+  view.innerHTML = head('الفواتير', `${db.invoices.length} فاتورة · المجموع ${da(tot)} · غير محصل ${da(due)}`, `<button class="btn" data-a="invNew">${icon('i-plus')}فاتورة جديدة</button>`) +
+    `<div class="filters"><input id="is" placeholder="ابحث برقم الفاتورة أو اسم العميل" value="${esc(iFilter)}" aria-label="بحث"></div>
+    <div class="list">${list.length ? list.map(v => { const t = invTotals(v); return `<article class="card item"><div><h3><span class="num">${esc(v.no)}</span><span class="bd st-${t.st}">${IST[t.st]}</span>${esc(v.client)}</h3>
+      <div class="meta"><span>${fdate(v.date)}</span>${t.due ? `<span style="color:${v.due && v.due < today() ? 'var(--warn)' : 'inherit'}">آخر أجل ${fdate(v.due)}</span>` : ''}<span>${v.items.length} بند</span></div></div>
+      <div class="amt">${da(t.ttc)}${t.due ? `<div class="hint" style="margin:0;color:var(--warn)">متبقي ${da(t.due)}</div>` : ''}</div>
+      <div class="acts"><button class="btn sm" data-a="invPrint" data-id="${v.id}">${icon('i-print')}PDF</button><button class="btn gh sm" data-a="invWord" data-id="${v.id}">${icon('i-down')}Word</button>
+        <button class="btn gh sm" data-a="invOpen" data-id="${v.id}">${icon('i-edit')}تعديل</button><button class="btn gh sm" data-a="invWa" data-id="${v.id}">${icon('i-wa')}واتساب</button>
+        ${t.due ? `<button class="btn gh sm" data-a="invPaid" data-id="${v.id}">${icon('i-check')}تم الدفع</button>` : ''}<button class="btn dg sm" data-a="invDel" data-id="${v.id}">${icon('i-trash')}حذف</button></div></article>`; }).join('')
+      : emptyState('i-money', db.invoices.length ? 'لا توجد نتائج.' : 'لا توجد فواتير بعد. احسب السعر في الحاسبة واضغط «فاتورة»، أو أنشئ فاتورة يدويا.', `<button class="btn" data-a="invNew">${icon('i-plus')}فاتورة جديدة</button>`)}</div>`;
+  $('#is').oninput = e => { iFilter = e.target.value; const p = e.target.selectionStart; vInvoices(); const n = $('#is'); n.focus(); n.setSelectionRange(p, p); };
+}
+
 /* ========== Actions (event delegation) ========== */
 const A = {
   newQuote: () => { draft = newInput(); editingId = ''; keepDraft(); },
@@ -896,6 +1013,18 @@ const A = {
   qDup: id => { const q = byId(db.quotes, id), t = today(); const n = Object.assign(clone(q), { id: uid(), no: nextNo('MV'), date: t, expiry: addDays(t, num(q.inp.val) || 7), status: 'draft', projectId: '' }); db.quotes.unshift(n); save(); toast('تم نسخ العرض ' + n.no); vQuotes(n.id); },
   qDel: async id => { const q = byId(db.quotes, id); if (!await ask(`حذف العرض ${q.no} نهائيا؟`, { ok: 'حذف', danger: true })) return; db.quotes = db.quotes.filter(x => x.id !== id); if (editingId === id) editingId = ''; save(); toast('تم حذف العرض'); vQuotes(); },
   qToProject: id => { const q = byId(db.quotes, id); const p = newProjectFromQuote(q); toast('تم تحويل العرض إلى مشروع'); go('projects/' + p.id); },
+  calcInvoice: () => invEdit(invFromDraft()),
+  calcQuotePdf: () => { const q = buildQuote(false); printHTML(quoteDoc(q, false)); },
+  qInvoice: id => { const q = byId(db.quotes, id); const p = q.projectId ? byId(db.projects, q.projectId) : null; invEdit(invFromQuote(q, p ? paid(p) : 0)); },
+  pInvoice: id => { const p = byId(db.projects, id), q = byId(db.quotes, p.quoteId);
+    const v = q ? invFromQuote(q, paid(p)) : { client: clientName(p.clientId) || p.clientName || '', clientId: p.clientId, items: [{ d: p.title, q: 1, p: num(p.price) }], paid: paid(p), notes: '' };
+    const c = byId(db.clients, p.clientId) || {}; Object.assign(v, { projectId: p.id, phone: v.phone || c.phone || '', org: v.org || c.org || '' }); if (q && num(p.price) !== q.snap.price) v.items = [{ d: p.title, q: 1, p: num(p.price) }]; invEdit(v); },
+  invNew: () => invEdit({ client: '', items: [{ d: '', q: 1, p: 0 }], paid: 0, notes: '' }),
+  invOpen: id => invEdit(clone(byId(db.invoices, id))),
+  invPrint: id => printHTML(invoiceDoc(byId(db.invoices, id))), invWord: id => invWord(byId(db.invoices, id)),
+  invWa: id => { const v = byId(db.invoices, id); waOpen(v.phone, invText(v)); },
+  invPaid: async id => { const v = byId(db.invoices, id), t = invTotals(v); if (!await ask(`تسجيل الفاتورة ${v.no} كمدفوعة بالكامل (${da(t.ttc)})؟`, { ok: 'تم الدفع' })) return; v.paid = t.ttc; save(); toast('الفاتورة مدفوعة'); vInvoices(); },
+  invDel: async id => { const v = byId(db.invoices, id); if (!await ask(`حذف الفاتورة ${v.no}؟ الأفضل إلغاؤها بفاتورة تصحيحية بدل الحذف إذا أُرسلت للعميل.`, { ok: 'حذف', danger: true })) return; db.invoices = db.invoices.filter(x => x.id !== id); save(); toast('تم حذف الفاتورة'); vInvoices(); },
   qContract: id => { const q = byId(db.quotes, id); if (!q) return; const c = contractFromQuote(q); go('contracts/' + c.id); },
   newClient: () => editClient(''), clientEdit: id => editClient(id), clientView: id => clientView(id),
   clientWa: id => { const c = byId(db.clients, id); waOpen(c.phone, `السلام عليكم ${c.name}،\n`); },
@@ -942,7 +1071,7 @@ $('#snd').onclick = () => { S().sound = !S().sound; save(); paintTools(); if (S(
 const CFG = window.FOTON_FIREBASE && window.FOTON_FIREBASE.apiKey ? window.FOTON_FIREBASE : null;
 window.MVF = {
   get db() { return db; }, KEY, PREV, toast, ask, icon, esc, snapshot,
-  isEmpty: d => !['clients', 'quotes', 'projects', 'briefs', 'contracts', 'expenses', 'equipment'].some(k => (d[k] || []).length),
+  isEmpty: d => !['clients', 'quotes', 'projects', 'briefs', 'contracts', 'invoices', 'expenses', 'equipment'].some(k => (d[k] || []).length),
   adopt(d) { db = normalize(clone(d)); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} paintTools(); if (!dlg.open) route(); },
   wipeLocal() { [KEY, DRAFT, PREV].forEach(k => localStorage.removeItem(k)); }
 };

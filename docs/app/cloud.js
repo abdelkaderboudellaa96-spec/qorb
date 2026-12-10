@@ -2,7 +2,7 @@
    Data lives in Firestore at users/{uid}/data/*, each document holding a JSON string chunk.
    Firestore's offline cache keeps the app usable without internet and syncs when back online. */
 const V = '10.14.1', B = `https://www.gstatic.com/firebasejs/${V}/`;
-const ARR = ['clients', 'quotes', 'projects', 'briefs', 'contracts', 'expenses', 'equipment'];
+const ARR = ['clients', 'quotes', 'projects', 'briefs', 'contracts', 'invoices', 'expenses', 'equipment'];
 const MAXB = 600000; // bytes per Firestore document (limit is 1 MiB)
 const enc = new TextEncoder(), size = s => enc.encode(s).length;
 const $ = s => document.querySelector(s);

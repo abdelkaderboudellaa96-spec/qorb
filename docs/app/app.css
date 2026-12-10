@@ -257,3 +257,5 @@ html.locked body>header,html.locked main{visibility:hidden}
 #acct .dot.busy{background:var(--amber)}
 #acct .dot.off{background:var(--warn)}
 #acct .av{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--g1),var(--g2));color:#1a1206;font-weight:800;font-size:.8rem}
+.doc .g2doc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.doc .g2doc .box{margin:0}
