@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11110f">
+<meta name="description" content="FOTON | Mouad Vision — احسب سعر مشروع التصوير أو الفيديو تاعك في ثواني: بورتريه، منتجات، إعلانات، أعراس، ومحتوى شهري.">
+<meta property="og:title" content="FOTON | Mouad Vision — حاسبة الأسعار">
+<meta property="og:description" content="احسب سعر مشروعك في ثواني واطلب عرض سعر.">
+<meta property="og:type" content="website">
+<script>if(/[?&#]pro\b/.test(location.href))document.documentElement.classList.add("pro");try{if(localStorage.getItem("mv_theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<title>FOTON | Mouad Vision — حاسبة الأسعار</title>
+<meta name="claude:search" content="حاسبة أسعار لمصور ومخرج سينمائي جزائري. تدخل نوع الزبون والخدمة وأيام التصوير والمونتاج والتنقل، فتعطيك السعر النهائي وثلاث باقات والحد الأدنى ونص عرض سعر جاهز. بهوية FOTON: فحمي داكن مع ذهبي مطفي، ووضع فاتح عاجي. أسعار متوسطة للسوق الجزائري، وواجهة للزبائن مع وضع خاص للمصور عبر ?pro. تشبه حاسبة تسعير للمستقلين.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#11110f;--panel:#1b1a17;--ink:#f0ece2;--mute:#aaa394;--line:#39352b;
+  --acc:#c5a45b;--acc-ink:#17140d;--warn:#e98278;--ok:#9bc58d;
+  --slate:#080807;--slate-ink:#f0ece2;--slate-line:#4a3d22;--gold:#d7b96f;
+  --slate-bad:#f0958c;--slate-good:#a9cf9b;
+  color-scheme:dark;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+:root[data-theme="light"]{
+  --bg:#f3efe6;--panel:#fbf9f4;--ink:#1a1813;--mute:#5f584a;--line:#d8d0bf;
+  --acc:#7d5f1c;--acc-ink:#ffffff;--warn:#a3271d;--ok:#2f6b2a;
+  color-scheme:light;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;line-height:1.3;margin:8px 0 4px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
+.brand{font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+.brand .mark{color:var(--acc);letter-spacing:.14em}
+.brand .sep{color:var(--line);font-weight:400}
+.tg{font:inherit;font-size:.85rem;padding:6px 12px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:99px;cursor:pointer}
+.tg:hover{border-color:var(--acc)}
+html:not(.pro) .pro-only{display:none!important}html.pro .client-only{display:none!important}
+.grid{display:grid;gap:16px}
+@media(min-width:880px){.grid{grid-template-columns:1fr 380px;align-items:start}.res{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}}
+fieldset{border:1px solid var(--line);background:var(--panel);border-radius:6px;margin:0 0 14px;padding:14px 16px 16px}
+legend{font-weight:700;padding:0 6px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:.88rem;color:var(--mute)}
+input,select,textarea{width:100%;margin-top:4px;padding:9px 10px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hint{font-size:.82rem;color:var(--mute);margin:8px 0 0}
+details summary{cursor:pointer;font-weight:700;padding:2px 0}
+.slate{background:var(--slate);color:var(--slate-ink);border:1px solid var(--slate-line);border-radius:6px;padding:18px 18px 16px}
+.slate .k{font-size:.85rem;opacity:.75}
+.slate .big{color:var(--gold);font-size:2.5rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;margin:2px 0 2px}
+.slate .u{font-size:1rem;font-weight:400;opacity:.8;margin-inline-start:6px}
+.pill{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:99px;font-size:.82rem;font-weight:500;border:1px solid currentColor}
+.slate .bad{color:var(--slate-bad)}.slate .good{color:var(--slate-good)}
+.pk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.pk button{font:inherit;text-align:center;padding:10px 4px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.pk button b{display:block;font-variant-numeric:tabular-nums}
+.pk button small{color:var(--mute)}
+.pk button[aria-pressed="true"]{border:2px solid var(--acc);background:var(--bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 18%,transparent)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+td{padding:5px 0;border-bottom:1px solid var(--line)}
+td:last-child{text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-top:14px}
+textarea{min-height:190px;line-height:1.7;resize:vertical}
+.btn{font:inherit;font-weight:700;margin-top:8px;padding:9px 16px;background:var(--acc);color:var(--acc-ink);border:0;border-radius:4px;cursor:pointer}
+.msg{margin-inline-start:10px;color:var(--mute);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand" dir="ltr"><span class="mark">FOTON</span><span class="sep">|</span><span>Mouad Vision</span></div>
+    <button class="tg" id="tg" type="button" aria-label="تبديل الوضع"></button>
+  </header>
+  <h1>حاسبة الأسعار</h1>
+  <p class="sub pro-only">عمّر بيانات المشروع، تطلعلك السعر النهائي، وثلاث باقات، والحد الأدنى اللي ما تنزلش عليه.</p>
+  <p class="sub client-only">اختر نوع مشروعك واحسب السعر التقريبي في ثواني، ثم انسخ العرض وأرسله لنا لتأكيد الحجز.</p>
+
+  <div class="grid">
+    <div>
+      <fieldset>
+        <legend>المشروع</legend>
+        <div class="row">
+          <label>الزبون
+            <select id="client">
+              <option value="1">فرد</option>
+              <option value="0.8">طالب</option>
+              <option value="1.5">مؤسسة / شركة</option>
+              <option value="0.9">اشتراك محتوى شهري</option>
+            </select>
+          </label>
+          <label>الخدمة
+            <select id="svc"></select>
+          </label>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <label>أيام التصوير<input id="sd" type="number" inputmode="decimal" min="0" step="0.25"></label>
+          <label>أيام المونتاج<input id="ed" type="number" inputmode="decimal" min="0" step="0.25"></label>
+          <label>أيام الكلرينغ<input id="cd" type="number" inputmode="decimal" min="0" step="0.25"></label>
+          <label>أيام التحضير والسيناريو<input id="pd" type="number" inputmode="decimal" min="0" step="0.25"></label>
+        </div>
+        <p class="hint">اختيار الخدمة يعبّي أيام مقترحة. بدّلها حسب مشروعك الحقيقي، وما تنساش أن المونتاج غالبا يفوق التصوير.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>الاستخدام والتسليم</legend>
+        <div class="row">
+          <label>حقوق الاستخدام
+            <select id="use">
+              <option value="1">شخصي</option>
+              <option value="1.15">سوشيال ميديا للمؤسسة</option>
+              <option value="1.3">إعلان تجاري</option>
+              <option value="1.6">حصري كامل</option>
+            </select>
+          </label>
+          <label>الاستعجال
+            <select id="rush">
+              <option value="1">عادي</option>
+              <option value="1.3">مستعجل (+30%)</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>التكاليف الإضافية</legend>
+        <div class="row">
+          <label>مساعدين (عدد)<input id="tm" type="number" inputmode="numeric" min="0" step="1" value="0"></label>
+          <label>مسافة التنقل ذهاب وإياب (كم)<input id="km" type="number" inputmode="decimal" min="0" value="0"></label>
+          <label>ليالي المبيت<input id="nt" type="number" inputmode="numeric" min="0" value="0"></label>
+          <label>مصاريف أخرى (دج)<input id="ex" type="number" inputmode="numeric" min="0" value="0"></label>
+        </div>
+        <p class="hint">كراء معدات، بروبس، درون، موديل، موسيقى مرخصة...</p>
+      </fieldset>
+
+      <fieldset class="pro-only">
+        <legend>إعداداتك (تتحفظ في متصفحك)</legend>
+        <details>
+          <summary>أسعار اليوم والتكاليف</summary>
+          <div class="row" style="margin-top:10px">
+            <label>سعر يوم التصوير (دج)<input id="rs" type="number" inputmode="numeric" min="0"></label>
+            <label>سعر يوم المونتاج والكلرينغ (دج)<input id="re" type="number" inputmode="numeric" min="0"></label>
+            <label>الحد الأدنى لليوم (دج)<input id="rm" type="number" inputmode="numeric" min="0"></label>
+            <label>أجر المساعد لليوم (دج)<input id="rt" type="number" inputmode="numeric" min="0"></label>
+            <label>تكلفة الكيلومتر (دج)<input id="rk" type="number" inputmode="numeric" min="0"></label>
+            <label>تكلفة الليلة (دج)<input id="rn" type="number" inputmode="numeric" min="0"></label>
+          </div>
+          <p class="hint">هذي أرقام افتراضية، ما هيش حقيقتك. احسب الحد الأدنى هكذا: (دخلك الصافي + مصاريفك + استهلاك معداتك) ÷ أيام العمل المدفوعة في الشهر.</p>
+        </details>
+      </fieldset>
+    </div>
+
+    <div class="res">
+      <div class="slate">
+        <div class="k">السعر المقترح للباقة المختارة</div>
+        <div class="big"><span id="total">0</span><span class="u">دج</span></div>
+        <div class="k">عربون 40%: <b id="dep">0</b> دج</div>
+        <span class="pill pro-only" id="flag"></span>
+      </div>
+
+      <div class="pk" id="pk"></div>
+
+      <div class="card">
+        <table id="bd"></table>
+      </div>
+
+      <div class="card">
+        <label>اسم الزبون (اختياري)<input id="cn" type="text" placeholder="مثال: مطعم الواحة"></label>
+        <label style="margin-top:10px">نص عرض السعر<textarea id="q" readonly></textarea></label>
+        <button class="btn" id="cp" type="button">نسخ النص</button><span class="msg" id="cm"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var SV = {
+  portrait:{n:'بورتريه / جلسة فردية',s:.5,e:.5,c:0,p:0},
+  grad:{n:'جلسة تخرج',s:.5,e:.5,c:0,p:0},
+  product:{n:'تصوير منتجات / أكل',s:1,e:1,c:0,p:.25},
+  ad:{n:'إعلان فيديو 30 إلى 60 ثانية',s:1,e:2,c:1,p:.5},
+  wedding:{n:'عرس / حفل (تغطية يوم كامل)',s:1,e:2,c:.5,p:0,t:1},
+  brand:{n:'هوية بصرية وإخراج فني',s:1,e:2,c:.5,p:2},
+  monthly:{n:'محتوى شهري (6 إلى 8 فيديوهات)',s:2,e:5,c:1,p:1},
+  custom:{n:'مشروع مخصص',s:1,e:1,c:0,p:0}
+};
+var DEF = {rs:10000,re:7000,rm:6000,rt:3500,rk:25,rn:5000};
+var $ = function(i){return document.getElementById(i)};
+var pk = 1, pkNames = ['أساسية','متوسطة','متكاملة'], pkMul = [.75,1,1.35];
+var pkNote = ['محتوى أقل','الأكثر طلبا','محتوى أكثر وتسليم أسرع'];
+
+function fmt(n){return Math.round(n).toLocaleString('en-US')}
+function r500(n){return Math.round(n/500)*500}
+function num(i){var v=parseFloat($(i).value);return isNaN(v)||v<0?0:v}
+
+var sel = $('svc');
+Object.keys(SV).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=SV[k].n;sel.appendChild(o)});
+
+function loadSettings(){
+  var s = {};
+  try{ s = JSON.parse(localStorage.getItem('mv_settings_v2')||'{}') }catch(e){}
+  Object.keys(DEF).forEach(function(k){ $(k).value = (s[k]!==undefined?s[k]:DEF[k]) });
+}
+function saveSettings(){
+  var s = {};
+  Object.keys(DEF).forEach(function(k){ s[k] = num(k) });
+  try{ localStorage.setItem('mv_settings_v2', JSON.stringify(s)) }catch(e){}
+}
+function preset(){
+  var p = SV[sel.value];
+  $('sd').value=p.s;$('ed').value=p.e;$('cd').value=p.c;$('pd').value=p.p;$('tm').value=p.t||0;
+  if(sel.value==='grad') $('client').value='0.8';
+  if(sel.value==='monthly') $('client').value='0.9';
+}
+
+function calc(){
+  var sd=num('sd'),ed=num('ed'),cd=num('cd'),pd=num('pd');
+  var cm=parseFloat($('client').value), um=parseFloat($('use').value), rm=parseFloat($('rush').value);
+  var mult = cm*um*rm;
+  var work = sd*num('rs') + (ed+cd+pd)*num('re');
+  var labor = work*mult;
+  var costs = num('tm')*num('rt')*Math.max(sd,.5) + num('km')*num('rk') + num('nt')*num('rn') + num('ex');
+  var days = sd+ed+cd+pd;
+  var floor = r500(days*num('rm') + costs);
+  var prices = pkMul.map(function(m){return r500(labor*m + costs)});
+  var total = prices[pk];
+  return {sd:sd,ed:ed,cd:cd,pd:pd,cm:cm,um:um,rm:rm,work:work,labor:labor,costs:costs,floor:floor,prices:prices,total:total};
+}
+
+function render(){
+  var c = calc();
+  $('total').textContent = fmt(c.total);
+  $('dep').textContent = fmt(r500(c.total*.4));
+  var f = $('flag');
+  if(c.total < c.floor){f.textContent='تحت الحد الأدنى بـ '+fmt(c.floor-c.total)+' دج';f.className='pill pro-only bad'}
+  else{f.textContent='فوق الحد الأدنى بـ '+fmt(c.total-c.floor)+' دج';f.className='pill pro-only good'}
+
+  var box = $('pk'); box.innerHTML='';
+  c.prices.forEach(function(p,i){
+    var b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',i===pk?'true':'false');
+    b.innerHTML=pkNames[i]+'<b>'+fmt(p)+'</b><small>'+pkNote[i]+'</small>';
+    b.onclick=function(){pk=i;render()};
+    box.appendChild(b);
+  });
+
+  var rows = [
+    ['التصوير ('+c.sd+' يوم)', c.sd*num('rs')],
+    ['المونتاج ('+c.ed+' يوم)', c.ed*num('re')],
+    ['الكلرينغ ('+c.cd+' يوم)', c.cd*num('re')],
+    ['التحضير ('+c.pd+' يوم)', c.pd*num('re')],
+    ['معامل الزبون', '×'+c.cm],
+    ['معامل الاستخدام', '×'+c.um],
+    ['معامل الاستعجال', '×'+c.rm],
+    ['التكاليف الإضافية', c.costs]
+  ];
+  if(document.documentElement.classList.contains('pro')) rows.push(['الحد الأدنى لهذا المشروع', c.floor]);
+  $('bd').innerHTML = rows.map(function(r){
+    return '<tr><td>'+r[0]+'</td><td>'+(typeof r[1]==='number'?fmt(r[1])+' دج':r[1])+'</td></tr>';
+  }).join('');
+
+  var nm = $('cn').value.trim();
+  var svc = SV[sel.value].n;
+  var txt = 'السلام عليكم'+(nm?' '+nm:'')+'،\n\n'+
+    'هذا عرض السعر من Mouad Vision:\n'+
+    'الخدمة: '+svc+' (باقة '+pkNames[pk]+')\n'+
+    'السعر: '+fmt(c.total)+' دج\n'+
+    'العربون لتأكيد الحجز: '+fmt(r500(c.total*.4))+' دج، والباقي عند التسليم.\n\n'+
+    'يشمل: التصوير، المونتاج، الكلرينغ، ومراجعتين.\n'+
+    'العرض صالح 7 أيام. تاريخ التصوير يتحجز بعد دفع العربون.\n\n'+
+    'نتشرف بالعمل معكم.';
+  $('q').value = txt;
+}
+
+['client','use','rush','sd','ed','cd','pd','tm','km','nt','ex','cn'].forEach(function(i){$(i).addEventListener('input',render)});
+Object.keys(DEF).forEach(function(k){$(k).addEventListener('input',function(){saveSettings();render()})});
+sel.addEventListener('change',function(){preset();render()});
+
+$('cp').addEventListener('click',function(){
+  var t = $('q').value, m = $('cm');
+  function fallback(){
+    try{$('q').removeAttribute('readonly');$('q').select();var ok=document.execCommand('copy');$('q').setAttribute('readonly','');m.textContent=ok?'تم النسخ':'حدد النص وانسخه يدويا'}
+    catch(e){m.textContent='حدد النص وانسخه يدويا'}
+  }
+  try{ navigator.clipboard.writeText(t).then(function(){m.textContent='تم النسخ'},fallback) }catch(e){fallback()}
+});
+
+function setTgLabel(){var l=document.documentElement.getAttribute('data-theme')==='light';$('tg').textContent=l?'الوضع الداكن':'الوضع الفاتح'}
+$('tg').addEventListener('click',function(){
+  var r=document.documentElement,l=r.getAttribute('data-theme')!=='light';
+  if(l)r.setAttribute('data-theme','light');else r.removeAttribute('data-theme');
+  try{localStorage.setItem('mv_theme',l?'light':'dark')}catch(e){}
+  document.querySelector('meta[name=theme-color]').content=l?'#f3efe6':'#11110f';
+  setTgLabel();
+});
+setTgLabel();
+loadSettings();sel.value='portrait';preset();render();
+</script>
+</body>
+</html>
