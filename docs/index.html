@@ -137,7 +137,9 @@ fieldset:hover legend .ic,.pk button:hover .ic,.slate:hover .ic{transform:rotate
 @keyframes pop{0%{transform:scale(.9);opacity:.5}60%{transform:scale(1.05);opacity:1}100%{transform:none}}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
-.tools{display:flex;gap:8px;align-items:center}#snd{padding:6px 10px}
+.tools{display:flex;gap:8px;align-items:center}
+.other-row:not(:has(label:not([hidden]))){display:none}
+label[hidden]{display:none}#snd{padding:6px 10px}
 </style>
 </head>
 <body>
@@ -172,16 +174,15 @@ fieldset:hover legend .ic,.pk button:hover .ic,.slate:hover .ic{transform:rotate
         <legend><span class="ic" style="--d:0s" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-cam"/></svg></span>المشروع</legend>
         <div class="row">
           <label>الزبون
-            <select id="client">
-              <option value="1">فرد</option>
-              <option value="0.8">طالب</option>
-              <option value="1.5">مؤسسة / شركة</option>
-              <option value="0.9">اشتراك محتوى شهري</option>
-            </select>
+            <select id="client"></select>
           </label>
           <label>الخدمة
             <select id="svc"></select>
           </label>
+        </div>
+        <div class="row other-row" style="margin-top:12px">
+          <label id="clientOtherL" hidden>حدد نوع الزبون<input id="clientOther" type="text" maxlength="60" placeholder="مثال: مدرسة خاصة، عيادة، نادي رياضي"></label>
+          <label id="svcOtherL" hidden>صف الخدمة اللي تحتاجها<input id="svcOther" type="text" maxlength="80" placeholder="مثال: تصوير افتتاح محل، فيديو تعليمي"></label>
         </div>
         <div class="row" style="margin-top:12px">
           <label>أيام التصوير<input id="sd" type="number" inputmode="decimal" min="0" step="0.25"></label>
@@ -264,15 +265,51 @@ fieldset:hover legend .ic,.pk button:hover .ic,.slate:hover .ic{transform:rotate
 </div>
 
 <script>
+var CL = {
+  ind:{n:'فرد',m:1,g:'أفراد'},
+  student:{n:'طالب',m:.8,g:'أفراد'},
+  family:{n:'عائلة',m:1,g:'أفراد'},
+  couple:{n:'عروسين / مناسبة خاصة',m:1.1,g:'أفراد'},
+  creator:{n:'مؤثر / صانع محتوى',m:1.1,g:'أفراد'},
+  artist:{n:'فنان / مغني / فرقة',m:1.15,g:'أفراد'},
+  freelance:{n:'مقاول ذاتي / حرفي',m:1.1,g:'أعمال'},
+  shop:{n:'محل / مطعم / مقهى',m:1.2,g:'أعمال'},
+  clinic:{n:'عيادة / مكتب مهني',m:1.25,g:'أعمال'},
+  hotel:{n:'فندق / وكالة سياحية',m:1.3,g:'أعمال'},
+  realestate:{n:'وكالة عقارية / مرقي',m:1.3,g:'أعمال'},
+  sme:{n:'مؤسسة صغيرة أو متوسطة',m:1.35,g:'أعمال'},
+  corp:{n:'شركة كبيرة',m:1.7,g:'أعمال'},
+  agency:{n:'علامة تجارية / وكالة إشهار',m:1.6,g:'أعمال'},
+  ngo:{n:'جمعية / منظمة غير ربحية',m:.85,g:'مؤسسات'},
+  school:{n:'مدرسة / مركز تكوين',m:1.1,g:'مؤسسات'},
+  public:{n:'مؤسسة عمومية / إدارة',m:1.4,g:'مؤسسات'},
+  monthly:{n:'اشتراك محتوى شهري',m:.9,g:'مؤسسات'},
+  other:{n:'حالة أخرى (اكتبها)',m:1,g:'أخرى'}
+};
 var SV = {
-  portrait:{n:'بورتريه / جلسة فردية',s:.5,e:.5,c:0,p:0},
-  grad:{n:'جلسة تخرج',s:.5,e:.5,c:0,p:0},
-  product:{n:'تصوير منتجات / أكل',s:1,e:1,c:0,p:.25},
-  ad:{n:'إعلان فيديو 30 إلى 60 ثانية',s:1,e:2,c:1,p:.5},
-  wedding:{n:'عرس / حفل (تغطية يوم كامل)',s:1,e:2,c:.5,p:0,t:1},
-  brand:{n:'هوية بصرية وإخراج فني',s:1,e:2,c:.5,p:2},
-  monthly:{n:'محتوى شهري (6 إلى 8 فيديوهات)',s:2,e:5,c:1,p:1},
-  custom:{n:'مشروع مخصص',s:1,e:1,c:0,p:0}
+  portrait:{n:'بورتريه / جلسة فردية',s:.5,e:.5,c:0,p:0,g:'جلسات تصوير'},
+  family:{n:'جلسة عائلية',s:.5,e:.5,c:0,p:0,g:'جلسات تصوير'},
+  grad:{n:'جلسة تخرج',s:.5,e:.5,c:0,p:0,g:'جلسات تصوير'},
+  maternity:{n:'حمل / مولود جديد',s:.5,e:.75,c:0,p:0,g:'جلسات تصوير'},
+  fashion:{n:'أزياء / لوك بوك',s:1,e:1,c:.5,p:.5,t:1,g:'جلسات تصوير'},
+  product:{n:'تصوير منتجات / أكل',s:1,e:1,c:0,p:.25,g:'تجاري'},
+  realestate:{n:'عقارات / ديكور داخلي',s:.5,e:.75,c:.25,p:0,g:'تجاري'},
+  tourism:{n:'فندق / سياحة / مكان',s:1,e:1.5,c:.5,p:.5,g:'تجاري'},
+  drone:{n:'تصوير جوي بالدرون',s:.5,e:.75,c:.25,p:.25,g:'تجاري'},
+  wedding:{n:'عرس / حفل (تغطية يوم كامل)',s:1,e:2,c:.5,p:0,t:1,g:'مناسبات'},
+  engage:{n:'خطوبة / حنة / عقيقة',s:.75,e:1,c:.25,p:0,g:'مناسبات'},
+  birthday:{n:'عيد ميلاد / حفلة خاصة',s:.5,e:.5,c:0,p:0,g:'مناسبات'},
+  event:{n:'تغطية حدث / مؤتمر / معرض',s:1,e:1,c:.25,p:0,t:1,g:'مناسبات'},
+  sport:{n:'رياضة / مباراة / بطولة',s:.5,e:1,c:.25,p:0,g:'مناسبات'},
+  reel:{n:'فيديو قصير / ريلز واحد',s:.5,e:.5,c:.25,p:.25,g:'فيديو'},
+  ad:{n:'إعلان فيديو 30 إلى 60 ثانية',s:1,e:2,c:1,p:.5,g:'فيديو'},
+  corporate:{n:'فيلم تعريفي بمؤسسة',s:1.5,e:3,c:1,p:1,t:1,g:'فيديو'},
+  music:{n:'كليب موسيقي',s:1.5,e:3,c:1.5,p:1,t:1,g:'فيديو'},
+  podcast:{n:'بودكاست / مقابلة',s:.5,e:1,c:.25,p:.25,g:'فيديو'},
+  doc:{n:'فيلم وثائقي / فيلم قصير',s:3,e:6,c:2,p:3,t:1,g:'فيديو'},
+  brand:{n:'هوية بصرية وإخراج فني',s:1,e:2,c:.5,p:2,g:'إبداعي'},
+  monthly:{n:'محتوى شهري (6 إلى 8 فيديوهات)',s:2,e:5,c:1,p:1,g:'إبداعي'},
+  custom:{n:'حالة أخرى / مشروع مخصص (اكتبه)',s:1,e:1,c:0,p:0,g:'أخرى'}
 };
 var DEF = {rs:10000,re:7000,rm:6000,rt:3500,rk:25,rn:5000};
 var $ = function(i){return document.getElementById(i)};
@@ -285,7 +322,10 @@ function r500(n){return Math.round(n/500)*500}
 function num(i){var v=parseFloat($(i).value);return isNaN(v)||v<0?0:v}
 
 var sel = $('svc');
-Object.keys(SV).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=SV[k].n;sel.appendChild(o)});
+function fill(s,data){var grp={};Object.keys(data).forEach(function(k){var g=data[k].g;if(!grp[g]){grp[g]=document.createElement('optgroup');grp[g].label=g;s.appendChild(grp[g])}
+  var o=document.createElement('option');o.value=k;o.textContent=data[k].n;grp[g].appendChild(o)})}
+fill(sel,SV); fill($('client'),CL);
+function others(){$('clientOtherL').hidden=$('client').value!=='other';$('svcOtherL').hidden=sel.value!=='custom'}
 
 function loadSettings(){
   var s = {};
@@ -300,13 +340,15 @@ function saveSettings(){
 function preset(){
   var p = SV[sel.value];
   $('sd').value=p.s;$('ed').value=p.e;$('cd').value=p.c;$('pd').value=p.p;$('tm').value=p.t||0;
-  if(sel.value==='grad') $('client').value='0.8';
-  if(sel.value==='monthly') $('client').value='0.9';
+  if(sel.value==='grad') $('client').value='student';
+  if(sel.value==='monthly') $('client').value='monthly';
+  if(sel.value==='music') $('client').value='artist';
+  others();
 }
 
 function calc(){
   var sd=num('sd'),ed=num('ed'),cd=num('cd'),pd=num('pd');
-  var cm=parseFloat($('client').value), um=parseFloat($('use').value), rm=parseFloat($('rush').value);
+  var cm=CL[$('client').value].m, um=parseFloat($('use').value), rm=parseFloat($('rush').value);
   var mult = cm*um*rm;
   var work = sd*num('rs') + (ed+cd+pd)*num('re');
   var labor = work*mult;
@@ -325,16 +367,19 @@ function ac(){
   if(AC.state==='suspended') AC.resume();
   return AC;
 }
+var BUS=null;
+function bus(){ if(!BUS){ var c=AC.createDynamicsCompressor(); c.threshold.value=-14; c.knee.value=8; c.ratio.value=4;
+  var m=AC.createGain(); m.gain.value=1.4; m.connect(c); c.connect(AC.destination); BUS=m } return BUS }
 function tone(f,d,type,vol,at,f2){
   var a=AC; if(!a||!SND||a.state!=='running') return;
   var t=a.currentTime+(at||0), o=a.createOscillator(), g=a.createGain();
   o.type=type||'sine'; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+d);
   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
-  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+d+0.02);
+  o.connect(g); g.connect(bus()); o.start(t); o.stop(t+d+0.02);
 }
-function sClick(){ tone(2200,0.045,'sine',0.05,0,1400); tone(520,0.06,'triangle',0.035) }
-function sTick(k){ var n=performance.now(); if(n-lastTick<48) return; lastTick=n; tone(700+k*900,0.028,'sine',0.022) }
-function sDone(){ tone(1046,0.5,'sine',0.045); tone(1568,0.6,'sine',0.03,0.07) }
+function sClick(){ tone(2400,0.06,'sine',0.22,0,1300); tone(600,0.08,'triangle',0.16); tone(4200,0.02,'square',0.03) }
+function sTick(k){ var n=performance.now(); if(n-lastTick<48) return; lastTick=n; tone(700+k*900,0.035,'triangle',0.12); tone(1400+k*1800,0.02,'sine',0.05) }
+function sDone(){ tone(1046,0.6,'sine',0.2); tone(1568,0.7,'sine',0.14,0.07); tone(2093,0.5,'sine',0.06,0.14) }
 ['pointerdown','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ ac() },{capture:true}) });
 document.addEventListener('pointerdown',function(e){ if(e.target.closest('button,select,summary')) { ac(); sClick() } });
 document.addEventListener('change',function(e){ if(e.target.tagName==='SELECT') sClick() });
@@ -391,9 +436,11 @@ function render(){
   }).join('');
 
   var nm = $('cn').value.trim();
-  var svc = SV[sel.value].n;
+  var svc = sel.value==='custom' ? ($('svcOther').value.trim()||'مشروع مخصص') : SV[sel.value].n;
+  var cl = $('client').value==='other' ? ($('clientOther').value.trim()||'') : CL[$('client').value].n;
   var txt = 'السلام عليكم'+(nm?' '+nm:'')+'،\n\n'+
     'هذا عرض السعر من Mouad Vision:\n'+
+    (cl?'نوع الزبون: '+cl+'\n':'')+
     'الخدمة: '+svc+' (باقة '+pkNames[pk]+')\n'+
     'السعر: '+fmt(c.total)+' دج\n'+
     'هامش الجدية لتأكيد الحجز: '+fmt(r500(c.total*.4))+' دج، والباقي عند التسليم.\n\n'+
@@ -403,9 +450,10 @@ function render(){
   $('q').value = txt;
 }
 
-['client','use','rush','sd','ed','cd','pd','tm','km','nt','ex','cn'].forEach(function(i){$(i).addEventListener('input',render)});
+['clientOther','svcOther','use','rush','sd','ed','cd','pd','tm','km','nt','ex','cn'].forEach(function(i){$(i).addEventListener('input',render)});
 Object.keys(DEF).forEach(function(k){$(k).addEventListener('input',function(){saveSettings();render()})});
 sel.addEventListener('change',function(){preset();render()});
+$('client').addEventListener('change',function(){others();render()});
 
 $('cp').addEventListener('click',function(){
   var t = $('q').value, m = $('cm');
@@ -431,7 +479,7 @@ setSnd();
 setTgLabel();
 ['.top','h1','.sub','fieldset','.slate','.pk','.card'].forEach(function(s){document.querySelectorAll(s).forEach(function(e){e.classList.add('rise')})});
 document.querySelectorAll('.rise').forEach(function(e,i){e.style.animationDelay=(i*60)+'ms'});
-loadSettings();sel.value='portrait';preset();render();first=false;
+loadSettings();sel.value='portrait';$('client').value='ind';preset();render();first=false;
 document.querySelectorAll('.ic').forEach(function(e,i){e.style.setProperty('--in',(0.35+i*0.11).toFixed(2)+'s')});
 </script>
 </body>
