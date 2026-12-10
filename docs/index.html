@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0b">
+<meta name="theme-color" content="#0a0a0a">
 <meta name="description" content="FOTON | Mouad Vision — احسب سعر مشروع التصوير أو الفيديو تاعك في ثواني: بورتريه، منتجات، إعلانات، أعراس، ومحتوى شهري.">
 <meta property="og:title" content="FOTON | Mouad Vision — حاسبة الأسعار">
 <meta property="og:description" content="احسب سعر مشروعك في ثواني واطلب عرض سعر.">
 <meta property="og:type" content="website">
 <script>if(/[?&#]pro\b/.test(location.href))document.documentElement.classList.add("pro");try{if(localStorage.getItem("mv_theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <title>FOTON | Mouad Vision — حاسبة الأسعار</title>
-<meta name="claude:search" content="حاسبة أسعار لمصور ومخرج سينمائي جزائري. تدخل نوع الزبون والخدمة وأيام التصوير والمونتاج والتنقل، فتعطيك السعر النهائي وثلاث باقات والحد الأدنى ونص عرض سعر جاهز. بهوية FOTON بالأبيض والأسود الكلاسيكي مع رماديات ناعمة وملمس حبيبات فيلم خفيف، ووضع فاتح بلون الورق. أسعار متوسطة للسوق الجزائري، وواجهة للزبائن مع وضع خاص للمصور عبر ?pro. تشبه حاسبة تسعير للمستقلين.">
+<meta name="claude:search" content="حاسبة أسعار لمصور ومخرج سينمائي جزائري. تدخل نوع الزبون والخدمة وأيام التصوير والمونتاج والتنقل، فتعطيك السعر النهائي وثلاث باقات والحد الأدنى ونص عرض سعر جاهز. بهوية FOTON بالأسود والذهبي مع ملمس حبيبات فيلم خفيف، ووضع فاتح بلون الورق مع ذهبي داكن. أسعار متوسطة للسوق الجزائري، وواجهة للزبائن مع وضع خاص للمصور عبر ?pro. تشبه حاسبة تسعير للمستقلين.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
 <style>
 :root{
-  /* Vintage monochrome: black, white and soft grays */
-  --bg:#0b0b0b;--panel:#161616;--ink:#ececea;--mute:#9b9b98;--line:#2e2e2d;
-  --acc:#e9e8e4;--acc-ink:#0b0b0b;--warn:#d9a8a2;--ok:#b9c4b2;
-  --slate:#000000;--slate-ink:#f2f1ee;--slate-line:#3a3a39;--gold:#ffffff;
+  /* Black and gold: neutral blacks, warm white text, one gold accent */
+  --bg:#0a0a0a;--panel:#151515;--ink:#efece4;--mute:#a19d93;--line:#2d2b27;
+  --acc:#d4af37;--acc-ink:#0a0a0a;--warn:#d9a8a2;--ok:#b9c4b2;
+  --slate:#000000;--slate-ink:#efece4;--slate-line:#5c4a1c;--gold:#e2bd52;
   --slate-bad:#dcaaa4;--slate-good:#bac6b3;--grain:.07;
   color-scheme:dark;
   box-sizing:border-box;
@@ -25,8 +25,8 @@
   padding-bottom:env(safe-area-inset-bottom,0px);
 }
 :root[data-theme="light"]{
-  --bg:#ecebe7;--panel:#f7f6f3;--ink:#141414;--mute:#5a5a58;--line:#d0cfca;
-  --acc:#161616;--acc-ink:#f7f6f3;--warn:#8f2d24;--ok:#2f5a2a;--grain:.09;
+  --bg:#efede6;--panel:#f8f6f0;--ink:#141414;--mute:#5a5750;--line:#d6d0c0;
+  --acc:#7a5c12;--acc-ink:#ffffff;--warn:#8f2d24;--ok:#2f5a2a;--grain:.09;
   color-scheme:light;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -298,7 +298,7 @@ $('tg').addEventListener('click',function(){
   var r=document.documentElement,l=r.getAttribute('data-theme')!=='light';
   if(l)r.setAttribute('data-theme','light');else r.removeAttribute('data-theme');
   try{localStorage.setItem('mv_theme',l?'light':'dark')}catch(e){}
-  document.querySelector('meta[name=theme-color]').content=l?'#ecebe7':'#0b0b0b';
+  document.querySelector('meta[name=theme-color]').content=l?'#efede6':'#0a0a0a';
   setTgLabel();
 });
 setTgLabel();
