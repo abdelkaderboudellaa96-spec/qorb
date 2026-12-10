@@ -159,7 +159,7 @@ textarea{min-height:190px;line-height:1.7;resize:vertical}
       <div class="slate">
         <div class="k">السعر المقترح للباقة المختارة</div>
         <div class="big"><span id="total">0</span><span class="u">دج</span></div>
-        <div class="k">عربون 40%: <b id="dep">0</b> دج</div>
+        <div class="k">هامش الجدية 40%: <b id="dep">0</b> دج</div>
         <span class="pill pro-only" id="flag"></span>
       </div>
 
@@ -269,9 +269,9 @@ function render(){
     'هذا عرض السعر من Mouad Vision:\n'+
     'الخدمة: '+svc+' (باقة '+pkNames[pk]+')\n'+
     'السعر: '+fmt(c.total)+' دج\n'+
-    'العربون لتأكيد الحجز: '+fmt(r500(c.total*.4))+' دج، والباقي عند التسليم.\n\n'+
+    'هامش الجدية لتأكيد الحجز: '+fmt(r500(c.total*.4))+' دج، والباقي عند التسليم.\n\n'+
     'يشمل: التصوير، المونتاج، الكلرينغ، ومراجعتين.\n'+
-    'العرض صالح 7 أيام. تاريخ التصوير يتحجز بعد دفع العربون.\n\n'+
+    'العرض صالح 7 أيام. تاريخ التصوير يتحجز بعد دفع هامش الجدية.\n\n'+
     'نتشرف بالعمل معكم.';
   $('q').value = txt;
 }
