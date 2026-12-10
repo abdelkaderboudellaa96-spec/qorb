@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <script>if(/[?&#]pro\b/.test(location.href))document.documentElement.classList.add("pro");try{if(localStorage.getItem("mv_theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <title>FOTON | Mouad Vision — حاسبة الأسعار</title>
-<meta name="claude:search" content="حاسبة أسعار لمصور ومخرج سينمائي جزائري. تدخل نوع الزبون والخدمة وأيام التصوير والمونتاج والتنقل، فتعطيك السعر النهائي وثلاث باقات والحد الأدنى ونص عرض سعر جاهز. بهوية FOTON باللون الفيروزي على خلفية داكنة مائلة للأخضر المزرق، مع ملمس حبيبات فيلم خفيف ووضع فاتح. أسعار متوسطة للسوق الجزائري، وواجهة للزبائن مع وضع خاص للمصور عبر ?pro. تشبه حاسبة تسعير للمستقلين.">
+<meta name="claude:search" content="حاسبة أسعار لمصور ومخرج سينمائي جزائري. تدخل نوع الزبون والخدمة وأيام التصوير والمونتاج والتنقل، فتعطيك السعر النهائي وثلاث باقات والحد الأدنى ونص عرض سعر جاهز. بهوية FOTON باللون الفيروزي على خلفية داكنة مائلة للأخضر المزرق، وبطاقات وأزرار بتأثير زجاجي شفاف، مع ملمس حبيبات فيلم خفيف ووضع فاتح. أسعار متوسطة للسوق الجزائري، وواجهة للزبائن مع وضع خاص للمصور عبر ?pro. تشبه حاسبة تسعير للمستقلين.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
 <style>
 :root{
@@ -73,6 +73,29 @@ td:last-child{text-align:left;font-variant-numeric:tabular-nums;white-space:nowr
 textarea{min-height:190px;line-height:1.7;resize:vertical}
 .btn{font:inherit;font-weight:700;margin-top:8px;padding:9px 16px;background:var(--acc);color:var(--acc-ink);border:0;border-radius:4px;cursor:pointer}
 .msg{margin-inline-start:10px;color:var(--mute);font-size:.85rem}
+
+/* Glass layer: frosted panels over soft turquoise light */
+:root{--glass:rgba(16,34,38,.48);--glass-in:rgba(4,14,16,.45);--glass-line:rgba(160,240,232,.13);--glass-hi:rgba(255,255,255,.09);--glass-sh:0 10px 34px rgba(0,0,0,.35);--in-line:rgba(160,240,232,.13);--orb1:rgba(53,208,195,.30);--orb2:rgba(17,120,128,.32);--orb3:rgba(95,230,218,.16)}
+:root[data-theme="light"]{--glass:rgba(255,255,255,.55);--glass-in:rgba(236,247,246,.85);--in-line:rgba(10,117,110,.22);--glass-line:rgba(255,255,255,.8);--glass-hi:rgba(255,255,255,.9);--glass-sh:0 10px 30px rgba(10,90,85,.12);--orb1:rgba(53,208,195,.35);--orb2:rgba(10,117,110,.22);--orb3:rgba(140,230,220,.4)}
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:radial-gradient(38% 34% at 82% 12%,var(--orb1),transparent 70%),radial-gradient(42% 40% at 10% 55%,var(--orb2),transparent 70%),radial-gradient(34% 30% at 70% 92%,var(--orb3),transparent 70%);
+  filter:blur(30px)}
+fieldset,.card,.pk button,.tg{background:var(--glass);border:1px solid var(--glass-line);border-radius:16px;
+  -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);
+  box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-sh)}
+fieldset{padding-top:16px}
+legend{background:var(--glass);border:1px solid var(--glass-line);border-radius:99px;padding:2px 12px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.slate{background:linear-gradient(165deg,rgba(5,14,16,.82) 0%,rgba(11,36,39,.72) 55%,rgba(17,73,75,.62) 100%);border:1px solid rgba(95,230,218,.25);border-radius:18px;
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 40px rgba(0,0,0,.4)}
+input,select,textarea{background:var(--glass-in);border:1px solid var(--in-line);border-radius:10px}
+.pk button[aria-pressed="true"]{border:1.5px solid var(--acc);box-shadow:inset 0 1px 0 var(--glass-hi),0 0 0 4px color-mix(in srgb,var(--acc) 18%,transparent),var(--glass-sh)}
+.pk button:hover,.tg:hover{transform:translateY(-1px)}
+.pk button,.tg,.btn{transition:transform .2s ease,background-color .4s ease,border-color .25s ease,box-shadow .25s ease}
+.btn{border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 22px color-mix(in srgb,var(--acc) 35%,transparent)}
+.top{border-bottom-color:var(--glass-line)}
+td{border-bottom-color:var(--glass-line)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){fieldset,.card,.pk button,.tg{background:var(--panel)}}
+@media (prefers-reduced-motion:reduce){.pk button:hover,.tg:hover{transform:none}}
 </style>
 </head>
 <body>
