@@ -119,13 +119,17 @@ function load() {
     try { const old = JSON.parse(localStorage.getItem('mv_settings_v2') || 'null'); // rates from the public calculator
       if (old) { const r = d.settings.rates; if (old.rs) r.shoot = old.rs; if (old.re) { r.edit = r.color = r.prep = old.re; } if (old.rm) r.minDay = old.rm; if (old.rt) r.assistant = old.rt; if (old.rk) r.km = old.rk; if (old.rn) r.night = old.rn; } } catch (e) {}
   }
+  db = normalize(d);
+}
+function normalize(d) {
+  const def = defaults();
   for (const k in def) if (d[k] === undefined) d[k] = def[k];
   for (const k in def.settings) if (d.settings[k] === undefined) d.settings[k] = def.settings[k];
   ['biz', 'rates', 'terms', 'inc'].forEach(k => { for (const j in def.settings[k]) if (d.settings[k][j] === undefined) d.settings[k][j] = def.settings[k][j]; });
-  db = d;
+  return d;
 }
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  try { localStorage.setItem(KEY, JSON.stringify(db)); if (window.__mvfSync) window.__mvfSync(); return true; }
   catch (e) { toast('تعذر الحفظ: مساحة المتصفح ممتلئة. صدّر نسخة احتياطية ثم احذف بيانات قديمة.', true); return false; }
 }
 function snapshot() { try { const cur = localStorage.getItem(KEY); if (cur) localStorage.setItem(PREV, cur); } catch (e) {} }
@@ -934,7 +938,16 @@ $('#tg').onclick = () => { const r = document.documentElement, l = r.getAttribut
 $('#snd').onclick = () => { S().sound = !S().sound; save(); paintTools(); if (S().sound) { ac(); setTimeout(sClick, 30); } };
 
 /* ========== Boot ========== */
+/* Cloud bridge: cloud.js (Firebase) reads and replaces data through this object. */
+const CFG = window.FOTON_FIREBASE && window.FOTON_FIREBASE.apiKey ? window.FOTON_FIREBASE : null;
+window.MVF = {
+  get db() { return db; }, KEY, PREV, toast, ask, icon, esc, snapshot,
+  isEmpty: d => !['clients', 'quotes', 'projects', 'briefs', 'contracts', 'expenses', 'equipment'].some(k => (d[k] || []).length),
+  adopt(d) { db = normalize(clone(d)); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} paintTools(); if (!dlg.open) route(); },
+  wipeLocal() { [KEY, DRAFT, PREV].forEach(k => localStorage.removeItem(k)); }
+};
 load(); loadDraft(); save(); paintTools();
+if (CFG) { document.documentElement.classList.add('locked'); import('./cloud.js').then(m => m.start(CFG, window.MVF)).catch(() => { if (localStorage.getItem('mvf_uid')) { document.documentElement.classList.remove('locked'); toast('بدون اتصال: تعمل على النسخة المحفوظة في هذا الجهاز', true); } else { const g = document.getElementById('gate'); if (g) g.querySelector('.gmsg').textContent = 'تعذر الاتصال. أول تسجيل دخول يحتاج إنترنت.'; } }); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.addEventListener('afterprint', () => { $('#print').innerHTML = ''; });
