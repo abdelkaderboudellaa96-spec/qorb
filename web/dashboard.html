@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Qorb · My shops</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main style="max-width:560px">
+  <div class="account" id="account" hidden><a href="/" class="muted">← Qorb</a><span data-user></span></div>
+  <h1>My shops</h1>
+  <section class="card" id="box"><p class="muted">Loading…</p></section>
+</main>
+<script type="module">
+  import { api, esc } from '/static/app.js';
+  import { requireOwner, mountAccountBar } from '/static/auth.js';
+  const box = document.getElementById('box');
+  const clerk = await requireOwner();
+  if (!clerk) {
+    box.innerHTML = '<p>Open your shop with the private dashboard link you saved when you created it.</p><p><a class="btn" href="/start">Create a shop</a></p>';
+  } else {
+    mountAccountBar(clerk, document.getElementById('account'));
+    try {
+      const { shops } = await api('/api/me/shops');
+      if (shops.length === 0) location.replace('/start');
+      else if (shops.length === 1 && !location.search.includes('all')) location.replace(`/admin/${encodeURIComponent(shops[0].slug)}`);
+      else box.innerHTML = `<ul class="shop-list">${shops.map((s) => `<li><b>${esc(s.name)}</b><a class="btn ghost" href="/admin/${encodeURIComponent(s.slug)}">Open</a></li>`).join('')}</ul>
+        <p style="margin-top:14px"><a class="btn" href="/start">Add another location</a></p>`;
+    } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+  }
+</script>
+</body>
+</html>

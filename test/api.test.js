@@ -1,69 +1,47 @@
-// End-to-end: create shop -> join -> stamp -> reward -> Apple web service -> .pkpass contents.
-// Uses a throwaway self-signed certificate so pass signing runs for real (Apple would reject it, but
-// the pass structure, signature step and web-service flow are all exercised).
+// End-to-end on a real Postgres: create shop -> join -> stamp -> reward -> Apple web service ->
+// .pkpass contents -> scheduler -> live updates -> cron endpoint. (Freemius billing: test/billing.test.js)
+// Uses a throwaway self-signed certificate so pass signing runs for real (Apple would reject it,
+// but the pass structure, signature step and web-service flow are all exercised).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inflateRawSync } from 'node:zlib';
-import forge from 'node-forge';
+import { freshDatabase, recorder, selfSigned, unzip, caller, waitFor } from './helpers.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'qorb-test-'));
-let server, base, app, tick;
-
-function selfSigned() {
-  const keys = forge.pki.rsa.generateKeyPair(2048);
-  const cert = forge.pki.createCertificate();
-  cert.publicKey = keys.publicKey; cert.serialNumber = '01';
-  cert.validity.notBefore = new Date(); cert.validity.notAfter = new Date(Date.now() + 86400e3);
-  const attrs = [{ name: 'commonName', value: 'Qorb Test' }];
-  cert.setSubject(attrs); cert.setIssuer(attrs); cert.sign(keys.privateKey, forge.md.sha256.create());
-  return { cert: forge.pki.certificateToPem(cert), key: forge.pki.privateKeyToPem(keys.privateKey) };
-}
-
-/** Read one file out of a zip buffer (enough of the format for a .pkpass). */
-function unzip(buf, name) {
-  let i = 0;
-  while ((i = buf.indexOf(Buffer.from([0x50, 0x4b, 0x03, 0x04]), i)) !== -1) {
-    const method = buf.readUInt16LE(i + 8), size = buf.readUInt32LE(i + 18);
-    const nlen = buf.readUInt16LE(i + 26), xlen = buf.readUInt16LE(i + 28);
-    const fname = buf.toString('utf8', i + 30, i + 30 + nlen);
-    const start = i + 30 + nlen + xlen;
-    if (fname === name) {
-      const data = buf.subarray(start, start + size);
-      return method === 8 ? inflateRawSync(data) : data;
-    }
-    i = start;
-  }
-  return null;
-}
+let server, app, tick, sql, db, realtime, call, base;
 
 before(async () => {
+  db = await freshDatabase();
+  realtime = await recorder();
   const { cert, key } = selfSigned();
-  writeFileSync(join(dir, 'cert.pem'), cert); writeFileSync(join(dir, 'key.pem'), key);
+  writeFileSync(join(dir, 'cert.pem'), cert);
   Object.assign(process.env, {
-    DB_PATH: join(dir, 'test.db'), BASE_URL: 'https://qorb.test',
+    DATABASE_URL: db.url, BASE_URL: 'https://qorb.test', CRON_SECRET: 'cron-test-secret',
     APPLE_PASS_TYPE_ID: 'pass.test.qorb', APPLE_TEAM_ID: 'TEAM123456',
-    APPLE_SIGNER_CERT: join(dir, 'cert.pem'), APPLE_SIGNER_KEY: join(dir, 'key.pem'), APPLE_WWDR_CERT: join(dir, 'cert.pem'),
+    // one as a file path, one as raw PEM text, one base64: all three forms must work
+    APPLE_SIGNER_CERT: join(dir, 'cert.pem'), APPLE_SIGNER_KEY: key, APPLE_WWDR_CERT: Buffer.from(cert).toString('base64'),
     APNS_HOST: '127.0.0.1:1', // never reach Apple from tests
+    SUPABASE_URL: realtime.url, SUPABASE_ANON_KEY: 'anon-test', SUPABASE_SERVICE_ROLE_KEY: 'service-test',
   });
+  const dbm = await import('../src/db.js');
+  sql = dbm.sql;
+  await dbm.migrate();
+  await dbm.migrate(); // twice: the schema must be re-runnable
   ({ app } = await import('../src/server.js'));
   ({ tick } = await import('../src/scheduler.js'));
   await new Promise((r) => { server = app.listen(0, r); });
   base = `http://127.0.0.1:${server.address().port}`;
+  call = caller(base);
 });
 after(async () => {
   server?.close();
-  (await import('../src/db.js')).db.close(); // Windows can't delete an open DB file
+  realtime?.close();
+  await sql?.end();
+  await db?.drop();
   rmSync(dir, { recursive: true, force: true });
 });
-
-const call = async (method, path, body, headers = {}) => {
-  const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...headers }, body: body && JSON.stringify(body) });
-  const ct = res.headers.get('content-type') || '';
-  return { status: res.status, headers: res.headers, body: ct.includes('json') ? await res.json() : Buffer.from(await res.arrayBuffer()) };
-};
 
 test('full loyalty flow', async () => {
   const created = await call('POST', '/api/merchants', { name: 'Café El Houma', stamps_required: 3, staff_pin: '4321' });
@@ -82,6 +60,7 @@ test('full loyalty flow', async () => {
   const serial = joined.body.card_url.split('/').pop();
   const card = (await call('GET', `/api/card/${serial}`)).body;
   assert.equal(card.proximityMessage, 'Slot hello');
+  assert.equal(card.channel, `card:${serial}`);
 
   // wrong PIN is rejected
   assert.equal((await call('POST', `/api/staff/${slug}/stamp`, { pin: '0000', code: card.short_code })).status, 401);
@@ -92,13 +71,34 @@ test('full loyalty flow', async () => {
   assert.equal(r.rewardUnlocked, true);
   assert.equal(r.stamps, 0);
   assert.equal(r.rewards_available, 1);
+  assert.match(r.message, /reward|récompense|مكافأتك/i);
 
   const red = await call('POST', `/api/staff/${slug}/redeem`, { pin: '4321', code: card.short_code });
   assert.equal(red.body.rewards_available, 0);
   assert.equal((await call('POST', `/api/staff/${slug}/redeem`, { pin: '4321', code: card.short_code })).status, 400);
 
   const stats = (await call('GET', `/api/admin/${token}`)).body.stats;
-  assert.deepEqual([stats.cards, stats.stamps7d, stats.redeemed], [1, 3, 1]);
+  assert.deepEqual([stats.cards, stats.stamps7d, stats.redeemed, stats.returning], [1, 3, 1, 1]);
+});
+
+test('stamps from two tills at the same moment are both counted', async () => {
+  const { slug } = (await call('POST', '/api/merchants', { name: 'Busy Bar', stamps_required: 10, staff_pin: '2222' })).body;
+  const serial = (await call('POST', `/api/join/${slug}`)).body.card_url.split('/').pop();
+  const code = (await call('GET', `/api/card/${serial}`)).body.short_code;
+  await Promise.all(Array.from({ length: 6 }, () => call('POST', `/api/staff/${slug}/stamp`, { pin: '2222', code })));
+  assert.equal((await call('GET', `/api/card/${serial}`)).body.stamps, 6);
+});
+
+test('cashier PIN locks after 8 wrong tries (kept in the database)', async () => {
+  const { slug } = (await call('POST', '/api/merchants', { name: 'Lock Shop', staff_pin: '5555' })).body;
+  for (let i = 0; i < 8; i++) assert.equal((await call('POST', `/api/staff/${slug}/login`, { pin: '0000' })).status, 401);
+  assert.equal((await call('POST', `/api/staff/${slug}/login`, { pin: '5555' })).status, 429);
+  const [row] = await sql`SELECT n, until > now() AS locked FROM pin_failures WHERE slug = ${slug}`;
+  assert.equal(row.locked, true);
+  // after the lock runs out, the right PIN works again and clears the counter
+  await sql`UPDATE pin_failures SET until = now() - interval '1 second' WHERE slug = ${slug}`;
+  assert.equal((await call('POST', `/api/staff/${slug}/login`, { pin: '5555' })).status, 200);
+  assert.equal((await sql`SELECT 1 FROM pin_failures WHERE slug = ${slug}`).length, 0);
 });
 
 test('Apple Wallet web service + pass contents', async () => {
@@ -140,8 +140,11 @@ test('Apple Wallet web service + pass contents', async () => {
   const p2 = JSON.parse(unzip(fresh.body, 'pass.json'));
   assert.equal(p2.storeCard.primaryFields[0].value, '1 / 10');
   assert.equal(p2.storeCard.secondaryFields[0].value, '9 stamps to go');
+  const lastMod = fresh.headers.get('last-modified');
+  assert.equal((await call('GET', `/apple/v1/passes/pass.test.qorb/${serial}`, null, { ...auth, 'if-modified-since': lastMod })).status, 304);
 
   assert.equal((await call('DELETE', reg, null, auth)).status, 200);
+  assert.equal((await call('GET', '/apple/v1/devices/dev1/registrations/pass.test.qorb')).status, 204);
 });
 
 test('scheduler switches slot message and bumps cards', async () => {
@@ -150,18 +153,51 @@ test('scheduler switches slot message and bumps cards', async () => {
   await call('PUT', `/api/admin/${token}`, { merchant: { timezone: 'UTC', default_message: 'Default' },
     slots: [{ start_time: '07:00', end_time: '11:00', message: 'Morning' }, { start_time: '21:00', end_time: '02:00', message: 'Night' }] });
   const serial = (await call('POST', `/api/join/${slug}`)).body.card_url.split('/').pop();
-  const { db } = await import('../src/db.js');
-  const tagOf = () => db.prepare('SELECT updated_at FROM cards WHERE serial = ?').get(serial).updated_at;
+  const tagOf = async () => (await sql`SELECT updated_at FROM cards WHERE serial = ${serial}`)[0].updated_at;
 
   await tick(new Date('2026-11-27T08:00:00Z'));
-  const t1 = tagOf();
+  const t1 = await tagOf();
+  assert.equal(typeof t1, 'number');
   await tick(new Date('2026-11-27T08:30:00Z')); // same slot: no change
-  assert.equal(tagOf(), t1);
+  assert.equal(await tagOf(), t1);
   await tick(new Date('2026-11-27T23:30:00Z')); // night slot
-  assert.ok(tagOf() > t1);
-  const m = db.prepare('SELECT * FROM merchants WHERE slug = ?').get(slug);
-  const night = db.prepare("SELECT id FROM slots WHERE merchant_id = ? AND message = 'Night'").get(m.id);
+  assert.ok((await tagOf()) > t1);
+  const [m] = await sql`SELECT * FROM merchants WHERE slug = ${slug}`;
+  const [night] = await sql`SELECT id FROM slots WHERE merchant_id = ${m.id} AND message = 'Night'`;
   assert.equal(m.active_slot_id, night.id);
+});
+
+test('web card gets live updates through Supabase Realtime broadcast', async () => {
+  const { slug, admin_url } = (await call('POST', '/api/merchants', { name: 'Live Cafe', staff_pin: '3333' })).body;
+  const serial = (await call('POST', `/api/join/${slug}`)).body.card_url.split('/').pop();
+  const code = (await call('GET', `/api/card/${serial}`)).body.short_code;
+  const topic = `card:${serial}`;
+  const sent = () => realtime.requests.flatMap((r) => r.body.messages).filter((m) => m.topic === topic);
+
+  await call('POST', `/api/staff/${slug}/stamp`, { pin: '3333', code });
+  assert.ok(await waitFor(() => sent().length === 1), 'stamp broadcast sent');
+  const req = realtime.requests.find((r) => r.body.messages.some((m) => m.topic === topic));
+  assert.equal(req.url, '/realtime/v1/api/broadcast');
+  assert.equal(req.headers.apikey, 'service-test');
+  assert.deepEqual(sent()[0], { topic, event: 'update', payload: { type: 'card', message: '9 stamps to go' } });
+
+  const token = admin_url.split('/').pop();
+  assert.equal((await call('POST', `/api/admin/${token}/broadcast`, { text: 'New pistachio latte' })).status, 200);
+  assert.ok(await waitFor(() => sent().some((m) => m.payload.message === 'New pistachio latte')), 'broadcast reaches the card');
+  assert.equal((await call('GET', `/api/card/${serial}`)).body.news, 'New pistachio latte');
+
+  // the browser gets only public keys
+  const cfg = (await call('GET', '/api/config')).body;
+  assert.deepEqual(cfg.realtime, { url: realtime.url, anonKey: 'anon-test' });
+  assert.ok(!JSON.stringify(cfg).includes('service-test'));
+});
+
+test('cron endpoint needs the secret and runs the scheduler', async () => {
+  assert.equal((await call('GET', '/api/cron/tick')).status, 401);
+  assert.equal((await call('GET', '/api/cron/tick', null, { authorization: 'Bearer wrong' })).status, 401);
+  const ok = await call('GET', '/api/cron/tick', null, { authorization: 'Bearer cron-test-secret' });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.ok, true);
 });
 
 test('US shop defaults to English text and Eastern time', async () => {
@@ -169,15 +205,19 @@ test('US shop defaults to English text and Eastern time', async () => {
   const d = (await call('GET', `/api/admin/${admin_url.split('/').pop()}`)).body;
   assert.equal(d.merchant.lang, 'en');
   assert.equal(d.merchant.timezone, 'America/New_York');
+  assert.equal(d.auth, 'link');
   assert.match(d.slots[0].message, /Morning/);
   const serial = (await call('POST', `/api/join/${slug}`)).body.card_url.split('/').pop();
   assert.equal((await call('GET', `/api/card/${serial}`)).body.statusLine, '10 stamps to go');
   // no timezone given at all: still a US shop
   const d2 = (await call('POST', '/api/merchants', { name: 'Default Shop' })).body;
   assert.equal((await call('GET', `/api/admin/${d2.admin_url.split('/').pop()}`)).body.merchant.lang, 'en');
+  // same name twice gets a different slug
+  const d3 = (await call('POST', '/api/merchants', { name: 'Default Shop' })).body;
+  assert.notEqual(d3.slug, d2.slug);
 });
 
-test('logo upload: validated, served, and put into the Apple pass', async () => {
+test('logo upload: validated, stored in Postgres, served, and put into the Apple pass', async () => {
   const { iconPng } = await import('../src/png.js');
   const { slug, admin_url } = (await call('POST', '/api/merchants', { name: 'Logo Shop' })).body;
   const token = admin_url.split('/').pop();
@@ -201,9 +241,22 @@ test('logo upload: validated, served, and put into the Apple pass', async () => 
   assert.equal((await fetch(`${base}/logo/${slug}`)).status, 404);
 });
 
-test('landing and setup pages are served', async () => {
+test('billing off: no Freemius keys means every shop has full access', async () => {
+  const { slug, admin_url } = (await call('POST', '/api/merchants', { name: 'No Billing Cafe' })).body;
+  await sql`UPDATE merchants SET created_at = now() - interval '400 days' WHERE slug = ${slug}`;
+  const token = admin_url.split('/').pop();
+  assert.deepEqual((await call('GET', `/api/admin/${token}`)).body.billing, { enabled: false, access: true, status: 'off' });
+  assert.equal((await call('POST', `/api/join/${slug}`)).status, 201);
+  assert.equal((await fetch(`${base}/api/billing/webhook`, { method: 'POST', body: '{}' })).status, 503);
+});
+
+test('pages are served and the browser cannot read tables directly', async () => {
   const home = await fetch(`${base}/`);
   assert.equal(home.status, 200);
-  assert.match(await home.text(), /Start a free 30-day pilot/);
-  assert.equal((await fetch(`${base}/start`)).status, 200);
+  assert.match(await home.text(), /\$59<span[^>]*>\/month/);
+  for (const p of ['/start', '/dashboard', '/admin/x', '/join/x', '/c/x', '/staff/x', '/poster/x', '/static/app.js', '/static/live.js', '/billing/return']) {
+    assert.equal((await fetch(base + p)).status, 200, p);
+  }
+  const rls = await sql`SELECT relname FROM pg_class WHERE relname IN ('merchants','slots','cards','registrations','events','pin_failures','subscriptions') AND relrowsecurity`;
+  assert.equal(rls.length, 7, 'row level security is on for every table');
 });

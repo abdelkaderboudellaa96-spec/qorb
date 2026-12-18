@@ -29,7 +29,9 @@
 </main>
 <script type="module">
   import { api } from '/static/app.js';
+  import { requireOwner } from '/static/auth.js';
   import { fillTimezones, guessLang } from '/static/timezones.js';
+  await requireOwner(); // with accounts on, sign in (or sign up) first
   const f = document.getElementById('f');
   const tz = document.getElementById('tz'), lang = document.getElementById('lang');
   fillTimezones(tz, 'America/New_York');

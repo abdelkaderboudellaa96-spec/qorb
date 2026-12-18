@@ -23,7 +23,7 @@ export function loyaltyClass(merchant, proximityMessage) {
     id: classId(merchant),
     issuerName: merchant.name,
     programName: `${merchant.name} rewards`,
-    programLogo: { sourceUri: { uri: merchant.logo ? `${config.baseUrl}/logo/${merchant.slug}` : `${config.baseUrl}/icon/${merchant.slug}.png` } },
+    programLogo: { sourceUri: { uri: merchant.has_logo ? `${config.baseUrl}/logo/${merchant.slug}` : `${config.baseUrl}/icon/${merchant.slug}.png` } },
     hexBackgroundColor: merchant.color,
     reviewStatus: 'UNDER_REVIEW',
     multipleDevicesAndHoldersAllowedStatus: 'ONE_USER_ALL_DEVICES',

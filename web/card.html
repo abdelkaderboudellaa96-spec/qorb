@@ -23,11 +23,13 @@
 <script type="module">
   import { api, toast, qrSrc } from '/static/app.js';
   import { applyLang } from '/static/i18n.js';
+  import { watchCard } from '/static/live.js';
   const serial = location.pathname.split('/').pop();
   const $ = (id) => document.getElementById(id);
   const isApple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
   applyLang('en');
 
+  let last = null;
   async function render(animate) {
     const c = await api(`/api/card/${serial}`);
     const m = c.merchant;
@@ -35,7 +37,7 @@
     document.title = `${m.name} · ${s.loyaltyCard}`;
     $('wc').style.background = m.color;
     $('name').textContent = m.name; $('rewards').textContent = c.rewards_available;
-    if (m.has_logo) { $('logo').src = `/logo/${m.slug}`; $('logo').hidden = false; }
+    if (m.has_logo) { $('logo').src = `/logo/${m.slug}?v=${c.version}`; $('logo').hidden = false; } else { $('logo').hidden = true; }
     $('dots').innerHTML = Array.from({ length: m.stamps_required }, (_, i) => `<span class="${i < c.stamps ? 'full' : ''}">${i < c.stamps ? '☕' : ''}</span>`).join('');
     $('status').textContent = c.statusLine; $('prox').textContent = c.proximityMessage;
     $('qr').src = qrSrc(c.short_code); $('qr').alt = s.qrAlt; $('code').textContent = c.short_code;
@@ -43,15 +45,26 @@
     const google = c.wallets.google && `<a class="btn black" href="/c/${serial}/google">${s.addGoogle}</a>`;
     $('wallets').innerHTML = (isApple ? [apple, google] : [google, apple]).filter(Boolean).join('');
     if (animate) { $('wc').classList.remove('pop'); void $('wc').offsetWidth; $('wc').classList.add('pop'); }
+    const prev = last; last = c;
+    return { c, prev };
   }
-  await render();
-  // Live updates while the page is open (the web fallback for phones without Wallet)
-  const es = new EventSource(`/api/card/${serial}/events`);
-  es.onmessage = async (e) => {
-    const ev = JSON.parse(e.data);
-    await render(ev.type === 'card');
-    if (ev.message) toast(ev.message, 4000);
-  };
+  const first = (await render()).c;
+
+  // Live updates while the page is open (the web fallback for phones without Wallet).
+  watchCard(first.channel, async (event) => {
+    if (event) { // pushed by the server
+      await render(event.type === 'card');
+      if (event.message) toast(event.message, 4000);
+      return;
+    }
+    const before = last;
+    const { c } = await render(false);
+    if (before && c.version !== before.version) {
+      const stamped = c.stamps !== before.stamps || c.rewards_available !== before.rewards_available;
+      if (stamped) { $('wc').classList.remove('pop'); void $('wc').offsetWidth; $('wc').classList.add('pop'); toast(c.statusLine, 4000); }
+      else if (c.news && c.news !== before.news) toast(c.news, 4000);
+    }
+  });
 </script>
 </body>
 </html>

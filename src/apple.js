@@ -2,7 +2,6 @@
 import { PKPass } from 'passkit-generator';
 import { config } from './config.js';
 import { iconPng } from './png.js';
-import { getSlots } from './store.js';
 import { currentMessage } from './slots.js';
 import { t, statusLine } from './i18n.js';
 
@@ -25,9 +24,12 @@ const lighten = (hex) => {
 };
 const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`; };
 
-/** Build the pass.json-equivalent fields; exported so the web card can show the same content. */
-export function passContent(card, merchant, date = new Date()) {
-  const { message } = currentMessage(merchant, getSlots(merchant.id), date);
+/**
+ * Build the pass.json-equivalent fields; exported so the web card can show the same content.
+ * `slots` is the merchant's time slots (callers load them once per request).
+ */
+export function passContent(card, merchant, slots, date = new Date()) {
+  const { message } = currentMessage(merchant, slots, date);
   return {
     proximityMessage: message,
     stampsLabel: `${card.stamps} / ${merchant.stamps_required}`,
@@ -35,9 +37,10 @@ export function passContent(card, merchant, date = new Date()) {
   };
 }
 
-export function buildPkpass(card, merchant) {
+/** `logo` is the shop's PNG (Buffer) or null. Returns the signed .pkpass as a Buffer. */
+export function buildPkpass(card, merchant, slots, logo = null) {
   if (!config.appleEnabled) throw new Error('Apple Wallet is not configured (see README)');
-  const c = passContent(card, merchant);
+  const c = passContent(card, merchant, slots);
   const props = {
     formatVersion: 1,
     serialNumber: card.serial,
@@ -57,10 +60,10 @@ export function buildPkpass(card, merchant) {
   }
 
   const files = { ...images(merchant.color) };
-  if (merchant.logo) {
+  if (logo) {
     // Wallet scales the logo into its 160x50 pt slot; the same PNG serves 1x and 2x.
-    const logo = Buffer.from(merchant.logo);
-    files['logo.png'] = logo; files['logo@2x.png'] = logo;
+    const png = Buffer.from(logo);
+    files['logo.png'] = png; files['logo@2x.png'] = png;
   }
   const pass = new PKPass(files, {
     wwdr: config.apple.wwdr, signerCert: config.apple.signerCert,

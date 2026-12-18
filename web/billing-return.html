@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Qorb · Payment</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main style="max-width:560px">
+  <h1>Thank you</h1>
+  <section class="card" id="box"><p class="muted">Confirming your payment…</p></section>
+</main>
+<script type="module">
+  // Freemius sends the owner here after checkout, with a signed address. The server checks the
+  // signature, loads the subscription from Freemius and links it to the shop.
+  import { api, esc } from '/static/app.js';
+  import { requireOwner } from '/static/auth.js';
+  const box = document.getElementById('box');
+  await requireOwner();
+  try {
+    const { slug } = await api('/api/billing/confirm', { method: 'POST', body: { url: location.href } });
+    if (slug) location.replace(`/admin/${encodeURIComponent(slug)}?billing=done`);
+    else box.innerHTML = '<p>Your payment went through. Open your shop to see your plan.</p><p><a class="btn" href="/dashboard?all">My shops</a></p>';
+  } catch (e) {
+    box.innerHTML = `<p class="error">${esc(e.message)}</p><p class="muted">If you were charged, your plan will appear on your dashboard within a few minutes.</p><p><a class="btn" href="/dashboard?all">My shops</a></p>`;
+  }
+</script>
+</body>
+</html>
