@@ -22,8 +22,8 @@ email approved by hand. The offer is a free sample card with the shop's name on 
       The emails say the card is saved in the phone's wallet, which is only true once these are on.
 - [ ] You made a sample card and tested it on a real iPhone and a real Android phone.
 - [ ] You have a way to charge $59 a month. Qorb has no billing yet.
-- [ ] The updated landing and privacy pages are live, with your real address in place of
-      `[CONTACT EMAIL]` in `public/landing.html` and `public/privacy.html`.
+- [ ] The updated landing and privacy pages are live. The contact address is in
+      `public/landing.html` and `public/privacy.html`; switch it to a Qorb address when you have one.
 
 **Sending**
 
