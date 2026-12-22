@@ -33,6 +33,7 @@ const cardView = (card, m) => ({
 
 // ---------------------------------------------------------------- pages
 app.get('/', page('landing.html'));
+app.get('/privacy', page('privacy.html'));
 app.get('/start', page('index.html'));
 app.get('/admin/:token', page('admin.html'));
 app.get('/join/:slug', page('join.html'));

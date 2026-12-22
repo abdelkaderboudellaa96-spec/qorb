@@ -37,7 +37,8 @@ Leave those requests for Abdelkader.
 ## Customer data
 
 The shop's customers give no name, email or phone number. Qorb stores the card,
-its stamps and when they were added.
+its stamps and rewards, when they were added, and what the phone's wallet needs to
+update the card. Details are on the `/privacy` page.
 
 ## Good fit
 
