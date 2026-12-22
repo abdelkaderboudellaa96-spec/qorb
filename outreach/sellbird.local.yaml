@@ -1,0 +1,115 @@
+# Qorb campaign for Sellbird: independent coffee shops, one-city test.
+# Copy to the root of your Sellbird folder. See outreach/README.md.
+# Lines marked FILL IN need your details before the first send.
+
+persona:
+  name: "Abdelkader"
+  company: "Qorb"
+  role: "Founder"
+  email: ""                       # FILL IN: the mailbox on your sending domain
+  linkedin: ""
+  tone: "plain, warm, direct; a founder writing to a shop owner"
+
+product:
+  name: "Qorb"
+  description: >-
+    A digital punch card for independent coffee shops. Customers scan a QR code
+    at the counter and save the shop's card to Apple Wallet or Google Wallet, with
+    no app to install. The barista adds stamps from any phone or tablet browser.
+    On iPhone, the card can also show the shop's own message on the lock screen
+    when the customer is nearby.
+  pricing: "$59 a month per location, first 30 days free, no card needed to start"
+  key_benefits:
+    - "Customers install nothing: one scan saves the card to the wallet app already on their phone"
+    - "The card can't be left at home like a paper punch card"
+    - "Works next to any register, because the barista stamps from a phone or tablet browser"
+    - "The owner sees card and stamp activity, which paper cards can't show"
+    - "The owner sets different messages for morning, afternoon and evening"
+  objection_responses:
+    "too expensive": "It's $59 a month per location, and the first 30 days are free, so you can see whether regulars use it before paying anything."
+    "we already use paper cards": "Paper works until it's left at home. You could run both for the 30 days and see which one your regulars use."
+    "we have loyalty in our POS": "If your regulars use it, keep it. Qorb is for shops that want a card in the customer's phone wallet, with a message of their own."
+    "does it connect to our register": "No, it runs next to it. Your barista scans the customer's card with a phone or tablet and adds the stamp."
+    "will the reminder always show": "No. The phone decides when to show it, based on location and the customer's settings. Treat it as a bonus on top of the stamps."
+    "not interested": "Understood. I won't write again."
+  offer:
+    primary: "Free 30-day pilot at one location, then $59 a month"
+    entry: "a sample loyalty card with their shop's name on it, which they can open on their own phone, for free"
+    goal: "get_reply"
+    booking_method: "suggest_times"
+    booking_url: ""
+    meeting_duration: "10 minutes"
+    meeting_owner: "Abdelkader"
+
+icp:
+  industries:
+    - "coffee shop"
+  company_size: "1-20 employees, 1 to 3 locations"
+  titles:
+    - "Owner"
+    - "Co-Owner"
+    - "Founder"
+    - "Co-Founder"
+    - "General Manager"
+  geography:
+    - "Philadelphia, PA"
+  geo_coordinates:
+    "Philadelphia, PA": "39.9526,-75.1652,8"   # city center, 8 km radius
+  hiring_signals: []
+
+channels:
+  email:
+    enabled: true
+    provider: "gmail"
+    max_daily_sends: 20           # test size, follow-ups included
+    require_approval: true        # nothing leaves until you approve it
+    send_to_risky: false
+    max_bounce_rate: 0.03
+    link_domains: []              # FILL IN: the domain Qorb runs on
+    warmup:
+      start_date: ""              # FILL IN: the day warmup starts, YYYY-MM-DD
+      min_days: 14
+      start_sends: 5
+      daily_increase: 3
+    send_window:
+      # After the morning rush. In winter, 16:00 to 22:00 in Algeria.
+      start: "10:00"
+      end: "16:00"
+      weekdays_only: true
+      recipient_timezone: true
+  linkedin:
+    enabled: false
+
+writer:
+  email_rules: "skills/email_rules.md"
+  sequence_length: 3
+  site_facts: false               # website/SEO findings have nothing to do with loyalty cards
+
+usage:
+  max_daily_claude_percent: 50
+  heartbeat_interval_minutes: 15
+  quiet_hours:
+    start: "22:00"
+    end: "07:00"
+    timezone: "America/New_York"
+
+compliance:
+  postal_address: ""              # FILL IN: required by US law in every cold email
+  opt_out_line: "Not interested? Just let me know and I won't email you again."
+  precleared:
+    enabled: false                # doesn't support Algeria as a sender country
+  # Chains: they don't choose loyalty tools shop by shop. Add your customers here too.
+  do_not_contact:
+    - "starbucks.com"
+    - "dunkindonuts.com"
+    - "panerabread.com"
+    - "peets.com"
+    - "bluebottlecoffee.com"
+    - "lacolombe.com"
+    - "saxbyscoffee.com"
+    - "timhortons.com"
+    - "dutchbros.com"
+    - "cariboucoffee.com"
+    - "pret.com"
+    - "wawa.com"
+    - "barnesandnoble.com"

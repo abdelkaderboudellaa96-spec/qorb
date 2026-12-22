@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Qorb · Loyalty cards in your customers' Wallet</title>
-<meta name="description" content="A coffee shop loyalty card that lives in Apple Wallet and Google Wallet. No app. It reminds regulars on their lock screen when they walk past your shop.">
+<meta name="description" content="A coffee shop loyalty card that lives in Apple Wallet and Google Wallet. No app. It can remind regulars on their lock screen when they're near your shop.">
 <link rel="stylesheet" href="/static/style.css">
 <style>
   .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 32px; align-items: center; padding: 24px 0 8px; }
@@ -29,6 +29,7 @@
   .price { font-size: 2.2rem; font-weight: 700; }
   details { border-bottom: 1px solid var(--line); padding: 12px 0; }
   summary { cursor: pointer; font-weight: 600; }
+  a:not(.btn) { color: inherit; }
   footer { margin-top: 56px; color: var(--muted); font-size: .85rem; }
 </style>
 </head>
@@ -37,7 +38,7 @@
   <div class="hero">
     <div>
       <h1>Your regulars walk past every day. Remind them to come in.</h1>
-      <p>Qorb is a loyalty card that lives in your customers' Apple Wallet and Google Wallet. No app to download. When they're near your shop, it shows up on their lock screen with your message for that time of day.</p>
+      <p>Qorb is a loyalty card that lives in your customers' Apple Wallet and Google Wallet. No app to download. When they're near your shop, it can show up on their lock screen. On iPhone, it carries your message for that time of day.</p>
       <div class="cta">
         <a class="btn" href="/start">Start a free 30-day pilot</a>
         <a class="btn ghost" href="#how">See how it works</a>
@@ -58,8 +59,8 @@
     <h2>How it works</h2>
     <div class="steps">
       <div class="card"><span class="num">1</span><h3>Customers scan a QR at the counter</h3><p class="muted">One tap adds your card to Apple Wallet or Google Wallet. No app, no account, no email form.</p></div>
-      <div class="card"><span class="num">2</span><h3>Your barista stamps it</h3><p class="muted">Scan their card on any phone or tablet. They get a "2 more for a free coffee" notification right away.</p></div>
-      <div class="card"><span class="num">3</span><h3>It brings them back</h3><p class="muted">Set a message for mornings, afternoons and evenings. When they walk past, the card appears on their lock screen.</p></div>
+      <div class="card"><span class="num">2</span><h3>Your barista stamps it</h3><p class="muted">Scan their card on any phone or tablet. Their card updates, and their phone can show a "2 more for a free coffee" notification.</p></div>
+      <div class="card"><span class="num">3</span><h3>It brings them back</h3><p class="muted">Set a message for mornings, afternoons and evenings. When they're nearby, the card can appear on their lock screen.</p></div>
     </div>
   </section>
 
@@ -70,8 +71,8 @@
         <tr><th></th><th>Paper card</th><th>Loyalty app</th><th>Qorb</th></tr>
         <tr><td>Customer has to install something</td><td>No</td><td>Yes</td><td><b>No</b></td></tr>
         <tr><td>Gets lost or forgotten</td><td>Often</td><td>Buried in a folder</td><td><b>Lives in Wallet</b></td></tr>
-        <tr><td>Reminds them when they're nearby</td><td>No</td><td>Rarely</td><td><b>Yes, on the lock screen</b></td></tr>
-        <tr><td>You see who comes back</td><td>No</td><td>Yes</td><td><b>Yes</b></td></tr>
+        <tr><td>Reminds them when they're nearby</td><td>No</td><td>Rarely</td><td><b>Yes, when their phone allows it</b></td></tr>
+        <tr><td>You see how many come back</td><td>No</td><td>Yes</td><td><b>Yes</b></td></tr>
         <tr><td>Message every customer</td><td>No</td><td>Push, if they allow it</td><td><b>Yes, from your dashboard</b></td></tr>
       </table>
     </div>
@@ -82,7 +83,7 @@
     <div class="card" style="max-width:420px">
       <div class="muted">Per location</div>
       <div class="price">$59<span class="muted" style="font-size:1rem;font-weight:400">/month</span></div>
-      <p class="muted">First 30 days free. Cancel anytime. Unlimited customers, stamps and messages. A printed counter sign is included.</p>
+      <p class="muted">First 30 days free. Cancel anytime. Unlimited customers, stamps and messages. Includes a counter poster with your QR code, ready to print.</p>
       <a class="btn" href="/start">Start the free pilot</a>
     </div>
   </section>
@@ -91,11 +92,11 @@
     <h2>Questions</h2>
     <details><summary>Do my customers need to download anything?</summary><p class="muted">No. The card is saved to the Wallet app that's already on their iPhone or Android phone. Phones without a wallet can keep the card as a web page.</p></details>
     <details><summary>Does it replace my POS?</summary><p class="muted">No. It runs alongside Square, Toast, Clover or a cash drawer. Your barista stamps cards from any phone or tablet browser.</p></details>
-    <details><summary>Is the lock-screen reminder guaranteed?</summary><p class="muted">The phone decides when to show a nearby pass, based on location and the customer's settings, so it won't appear every single time. Stamp and reward notifications always arrive.</p></details>
-    <details><summary>What data do you collect?</summary><p class="muted">No names, emails or phone numbers. Just the card, its stamps, and when it was stamped.</p></details>
+    <details><summary>Is the lock-screen reminder guaranteed?</summary><p class="muted">The phone decides when to show a nearby pass, based on location and the customer's settings, so it won't appear every time. Android uses its own wording instead of your message. Customers can also turn off notifications, but their stamps and rewards still update on the card.</p></details>
+    <details><summary>What data do you collect?</summary><p class="muted">No customer names, emails or phone numbers. We store the card, its stamps and rewards, when they were added, and what the phone's wallet needs to update the card. <a href="/privacy">Read the privacy page</a>.</p></details>
   </section>
 
-  <footer>Qorb · Loyalty cards for independent coffee shops.</footer>
+  <footer>Qorb · Loyalty cards for independent coffee shops.<br>Contact: <a href="mailto:abdelkader.boudellaa96@gmail.com">abdelkader.boudellaa96@gmail.com</a> · <a href="/privacy">Privacy</a></footer>
 </main>
 <script>
   // Cycle the demo notification through the day.

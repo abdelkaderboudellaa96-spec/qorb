@@ -24,6 +24,7 @@ add their credentials (below).
 | URL | Who | What |
 |---|---|---|
 | `/` | Prospect | Sales landing page (link this from cold emails). Price is set in `public/landing.html`. |
+| `/privacy` | Everyone | What Qorb stores, who handles it, and how to have it deleted. Update it when stored data changes. |
 | `/start` | Shop owner | Create a shop (US timezones first; language follows the timezone) |
 | `/admin/<secret>` | Shop owner | Settings, address lookup, logo, time-slot messages, broadcast, stats. **The link is the password.** |
 | `/poster/<slug>` | Shop owner | Printable counter poster with the join QR |

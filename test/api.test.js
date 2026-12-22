@@ -59,6 +59,13 @@ after(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+test('landing page links to the privacy page', async () => {
+  assert.match(await (await fetch(`${base}/`)).text(), /href="\/privacy"/);
+  const res = await fetch(`${base}/privacy`);
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /<h1>Privacy<\/h1>/);
+});
+
 const call = async (method, path, body, headers = {}) => {
   const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...headers }, body: body && JSON.stringify(body) });
   const ct = res.headers.get('content-type') || '';
