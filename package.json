@@ -1,21 +1,35 @@
 {
   "name": "qorb",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "private": true,
   "description": "Qorb - wallet loyalty cards with time-aware proximity messages",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "migrate": "node scripts/migrate.js",
     "seed": "node src/seed.js",
-    "test": "node --test test/"
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\""
   },
   "engines": {
-    "node": ">=22.5"
+    "node": "22.x"
   },
   "dependencies": {
+    "@clerk/backend": "^3.40.0",
+    "@freemius/checkout": "^1.5.2",
+    "@freemius/sdk": "^0.5.0",
+    "@vercel/functions": "^4.0.4",
     "express": "^4.22.3",
     "passkit-generator": "^3.7.0",
-    "qrcode": "^1.5.4"
+    "postgres": "^4.3.0",
+    "qrcode": "^1.5.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "node-forge": "^1.4.4"
+  },
+  "overrides": {
+    "joi": "^17.13.9"
   }
 }
