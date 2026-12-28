@@ -16,7 +16,7 @@
 <main>
   <p><a href="/">Qorb</a></p>
   <h1>Privacy</h1>
-  <p class="sub">Last updated December 22, 2026</p>
+  <p class="sub">Last updated December 28, 2026</p>
 
   <p>Qorb runs digital loyalty cards for coffee shops. We don't ask cardholders for a name, email or phone number. We don't sell data, show ads or use tracking cookies.</p>
 
@@ -33,10 +33,15 @@
 
   <h2>If you run a shop</h2>
   <p>We store what you enter: the shop's name, location, time zone, logo, reward, messages and cashier PIN. When you look up your address in the dashboard, the search goes to OpenStreetMap.</p>
+  <p>We also store your account's email address, so we can send you your shop's links and reach you about your plan, and the status of your subscription (plan, renewal and end dates). We never see or store your card number.</p>
 
   <h2>Who else handles the data</h2>
   <ul>
-    <li><b>Render</b> hosts Qorb. Like any web host, it processes technical details such as IP addresses when you open a page.</li>
+    <li><b>Vercel</b> hosts Qorb. Like any web host, it processes technical details such as IP addresses when you open a page.</li>
+    <li><b>Supabase</b> runs the database where the data above is kept, and sends live updates to the web card.</li>
+    <li><b>Clerk</b> handles shop-owner sign-in and keeps the owner's email address and login.</li>
+    <li><b>Resend</b> delivers the emails we send to shop owners.</li>
+    <li><b>Freemius</b> sells the subscription as merchant of record: it takes the payment, handles tax and invoices, and keeps the billing details.</li>
     <li><b>Apple and Google</b> deliver card updates if the card is in their wallet. Their own privacy policies apply.</li>
   </ul>
 

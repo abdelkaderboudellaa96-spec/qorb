@@ -8,13 +8,20 @@
 </head>
 <body>
 <main>
+  <div class="account" id="account" hidden><a href="/dashboard?all" class="muted">My shops</a><span data-user></span></div>
   <h1 id="title">Dashboard</h1>
   <p class="sub" id="nowline"></p>
 
   <div class="card" id="newbox" hidden>
     <h2>Your shop is ready 🎉</h2>
-    <p class="muted"><b>Bookmark this page.</b> Its link is your password — anyone with it can edit your shop.</p>
+    <p class="muted" id="newhint"><b>Bookmark this page.</b> Its link is your password — anyone with it can edit your shop.</p>
   </div>
+
+  <section class="card" id="billingBox" hidden>
+    <h2>Plan</h2>
+    <p id="billingText"></p>
+    <div class="row" id="billingActions"></div>
+  </section>
 
   <section class="card">
     <h2>This week</h2>
@@ -87,8 +94,13 @@
 </main>
 <script type="module">
   import { api, toast, esc } from '/static/app.js';
+  import { requireOwner, mountAccountBar, authHeader } from '/static/auth.js';
   import { fillTimezones } from '/static/timezones.js';
+  // With accounts on, this is the shop's slug and you must be signed in as its owner.
+  // Without accounts (local/dev), it is the shop's secret dashboard token.
   const token = location.pathname.split('/').pop();
+  const clerk = await requireOwner();
+  mountAccountBar(clerk, document.getElementById('account'));
   const $ = (id) => document.getElementById(id);
   if (new URLSearchParams(location.search).has('new')) $('newbox').hidden = false;
   let slots = [];
@@ -98,6 +110,8 @@
     const m = d.merchant;
     $('title').textContent = m.name;
     $('nowline').textContent = `Right now, nearby customers see: “${d.now}”`;
+    if (d.auth === 'clerk') $('newhint').textContent = 'Print the poster below and open the cashier scanner on your counter device. We also emailed you these links.';
+    renderBilling(d.billing);
     fillTimezones($('timezone'), m.timezone);
     for (const k of ['name', 'color', 'reward_text', 'stamps_required', 'lat', 'lng', 'staff_pin', 'default_message', 'lang']) $(k).value = m[k] ?? '';
     $('pin').textContent = m.staff_pin;
@@ -169,7 +183,7 @@
     const file = $('logoFile').files[0];
     if (!file) return;
     try {
-      const res = await fetch(`/api/admin/${token}/logo`, { method: 'PUT', headers: { 'content-type': 'image/png' }, body: file });
+      const res = await fetch(`/api/admin/${token}/logo`, { method: 'PUT', headers: { 'content-type': 'image/png', ...(await authHeader()) }, body: file });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Upload failed');
       toast('Logo saved. Cards are updating.'); load();
@@ -200,6 +214,40 @@
     try { await api(`/api/admin/${token}/broadcast`, { method: 'POST', body: { text: $('btext').value } }); $('btext').value = ''; toast('Sent to all cards'); }
     catch (err) { toast(err.message); }
   });
+  const day = (d) => new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  function billingButton(label, action, cls = '') {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; if (cls) b.className = cls;
+    b.onclick = async () => {
+      if (action === 'cancel' && !confirm('Stop the monthly renewal? The shop keeps working until the end of the month already paid.')) return;
+      b.disabled = true;
+      try {
+        const r = await api(`/api/admin/${token}/billing/${action}`, { method: 'POST', body: {} });
+        if (r.url) location.href = r.url; else { renderBilling(r.billing); toast('Renewal stopped'); }
+      } catch (err) { toast(err.message, 4000); b.disabled = false; }
+    };
+    return b;
+  }
+  function renderBilling(b) {
+    if (!b?.enabled) return;
+    $('billingBox').hidden = false;
+    const text = {
+      free: 'Free plan.',
+      unpaid: b.ended
+        ? 'Your subscription has ended. Customers can\'t join or collect stamps until you subscribe again.'
+        : 'Subscribe ($59/month) to start enrolling customers and taking stamps.',
+      active: b.renews ? `Active. Next payment on ${day(b.renews)}.` : `Active until ${day(b.ends)}. It won't renew.`,
+    }[b.status] || '';
+    $('billingText').textContent = text;
+    $('billingText').className = b.status === 'unpaid' && b.ended ? 'error' : 'muted';
+    const actions = $('billingActions'); actions.replaceChildren();
+    if (b.status === 'unpaid') actions.append(billingButton('Subscribe', 'checkout'));
+    if (b.status === 'active') {
+      actions.append(billingButton('Update card', 'card', 'ghost'));
+      if (b.renews) actions.append(billingButton('Stop renewal', 'cancel', 'ghost'));
+    }
+  }
+  if (new URLSearchParams(location.search).get('billing') === 'done') toast('Thanks! Your subscription is active.', 4000);
   load().catch((e) => { document.querySelector('main').innerHTML = `<p class="error">${esc(e.message)}</p>`; });
 </script>
 </body>
